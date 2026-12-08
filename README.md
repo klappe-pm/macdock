@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="site/assets/logo.svg" width="140" alt="Mac Dock logo: three boats moored at a dock">
+  <img src="site/assets/marina.svg" width="100%" alt="A marina: a dinghy, sailboats, a wooden runabout and a yacht moored along a dock, one boat per project">
 </p>
 
 <h1 align="center">Mac Dock</h1>
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/klappe-pm/mac-osx-dock/actions/workflows/test.yml"><img src="https://github.com/klappe-pm/mac-osx-dock/actions/workflows/test.yml/badge.svg" alt="Test status"></a>
+  <a href="https://github.com/klappe-pm/macdock/actions/workflows/test.yml"><img src="https://github.com/klappe-pm/macdock/actions/workflows/test.yml/badge.svg" alt="Test status"></a>
   <img src="https://img.shields.io/badge/platform-macOS-lightgrey" alt="Platform: macOS">
   <img src="https://img.shields.io/badge/node-%3E%3D22.13-brightgreen" alt="Node.js 22.13 or newer">
   <img src="https://img.shields.io/badge/dependencies-none-blue" alt="No dependencies">
@@ -78,8 +78,8 @@ No administrator rights are needed.
 ## Install
 
 ```sh
-git clone https://github.com/klappe-pm/mac-osx-dock.git
-cd mac-osx-dock
+git clone https://github.com/klappe-pm/macdock.git
+cd macdock
 npm test
 ```
 

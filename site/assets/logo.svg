@@ -20,7 +20,7 @@
     <path d="M604 150l268-10q10 2 6 12-16 34-50 34H644q-28 0-40-36z" fill="#eaf4fb"/>
     <path d="M612 164h258" stroke="#ffb347" stroke-width="6" stroke-linecap="round"/>
   </g>
-  <path d="M370 200q22-14 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0" fill="none" stroke="#5fb0e6" stroke-width="7" stroke-linecap="round"/>
+  <path d="M370 200q22-14 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0" fill="none" stroke="#0077be" stroke-width="7" stroke-linecap="round"/>
   </g>
   <g transform="translate(96 480) scale(2.2)">
   <rect x="0" y="128" width="378" height="12" rx="6" fill="#d8b98a"/>
@@ -38,7 +38,7 @@
     <path d="M160 156v-26" stroke="#eaf4fb" stroke-width="4" stroke-linecap="round"/>
     <path d="M162 130h22l-6 8 6 8h-22z" fill="#ffb347"/>
   </g>
-  <path d="M4 200q22-14 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0 22-7" fill="none" stroke="#5fb0e6" stroke-width="7" stroke-linecap="round"/>
+  <path d="M4 200q22-14 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0 22-7" fill="none" stroke="#0077be" stroke-width="7" stroke-linecap="round"/>
   </g>
   </g>
 </svg>

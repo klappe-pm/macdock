@@ -26,7 +26,7 @@
     <a class="toplink" href="#looks">What It Looks Like</a>
     <a class="toplink" href="#examples">Examples</a>
     <a class="toplink" href="#install">Install</a>
-    <a class="button small" href="https://github.com/klappe-pm/mac-osx-dock">GitHub</a>
+    <a class="button small" href="https://github.com/klappe-pm/macdock">GitHub</a>
   </div>
 </nav>
 
@@ -37,7 +37,7 @@
       <p>Describe your projects in one JSON file. Each becomes a small Mac app with its own icon. Click it: the service starts if it is not already running, and your browser opens to it. The app stays open while the service runs, and quitting it stops the service.</p>
       <p class="actions">
         <a class="button" href="#install">Install It</a>
-        <a class="button quiet" href="https://github.com/klappe-pm/mac-osx-dock">View on GitHub</a>
+        <a class="button quiet" href="https://github.com/klappe-pm/macdock">View on GitHub</a>
       </p>
     </div>
 
@@ -163,7 +163,7 @@
 <span class="ok">ok  </span> Found /usr/bin/defaults
 <span class="ok">ok  </span> Found /usr/sbin/lsof
 <span class="ok">ok  </span> Launchers will use /opt/homebrew/bin/node
-<span class="ok">ok  </span> Projects may live in: ~/mac-osx-dock
+<span class="ok">ok  </span> Projects may live in: ~/macdock
 <span class="fix">FIX </span> Project hello-server (stopped): not installed yet; run apply
 <span class="fix">FIX </span> Project hello-page: not installed yet; run apply
 <span class="ok">ok  </span> Project hello-compose (stopped)
@@ -185,8 +185,8 @@ Some items need attention.</pre>
       "kind": "process",
       "enabled": true,
       "dock": true,
-      "checkout": "~/mac-osx-dock/examples/hello-server",
-      "icon": "~/mac-osx-dock/examples/hello-server/icon.icns",
+      "checkout": "~/macdock/examples/hello-server",
+      "icon": "~/macdock/examples/hello-server/icon.icns",
       "iconExists": true,
       "bundle": "~/Applications/Projects/Hello Server.app",
       "installed": true,
@@ -469,13 +469,13 @@ npm run apply</code></pre>
       <p>Changed your mind? <code>node scripts/dock.mjs uninstall --stop</code> stops the services and removes the apps and their Dock tiles.</p>
     </div>
     <div>
-<pre class="code" id="install-code"><code>git clone https://github.com/klappe-pm/mac-osx-dock.git
-cd mac-osx-dock
+<pre class="code" id="install-code"><code>git clone https://github.com/klappe-pm/macdock.git
+cd macdock
 npm run init     # create config/projects.json from the example
 npm run plan     # check it, changes nothing
 npm run apply    # build the apps and pin them to the Dock
 npm run doctor   # check that everything is healthy</code></pre>
-      <p class="actions"><a class="button dark" href="https://github.com/klappe-pm/mac-osx-dock#readme">Read the Full Guide</a></p>
+      <p class="actions"><a class="button dark" href="https://github.com/klappe-pm/macdock#readme">Read the Full Guide</a></p>
     </div>
   </div>
 </section>
@@ -503,7 +503,7 @@ npm run doctor   # check that everything is healthy</code></pre>
 <footer>
   <div class="wrap">
     <span>Mac Dock is open source under the MIT license.</span>
-    <span><a href="https://github.com/klappe-pm/mac-osx-dock">Source</a> <a href="https://github.com/klappe-pm/mac-osx-dock/blob/main/SECURITY.md">Security</a> <a href="https://github.com/klappe-pm/mac-osx-dock/issues">Issues</a></span>
+    <span><a href="https://github.com/klappe-pm/macdock">Source</a> <a href="https://github.com/klappe-pm/macdock/blob/main/SECURITY.md">Security</a> <a href="https://github.com/klappe-pm/macdock/issues">Issues</a></span>
   </div>
 </footer>
 

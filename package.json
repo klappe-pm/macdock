@@ -1,11 +1,11 @@
 {
-  "name": "mac-osx-dock",
+  "name": "macdock",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Turn local development projects into macOS Dock apps that start their own service and open the browser.",
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/klappe-pm/mac-osx-dock.git" },
+  "repository": { "type": "git", "url": "git+https://github.com/klappe-pm/macdock.git" },
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "init": "node scripts/dock.mjs init",

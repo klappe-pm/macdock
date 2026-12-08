@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 560" role="img" aria-label="A marina at dusk: a dinghy, sailboats, a wooden runabout and a yacht moored along a dock">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c2236"/><stop offset="1" stop-color="#1f557c"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a8ad6"/><stop offset="1" stop-color="#0077be"/></linearGradient>
+    <clipPath id="frame"><rect width="1600" height="560" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+  <rect width="1600" height="560" fill="url(#sky)"/>
+  <circle cx="1330" cy="120" r="52" fill="#ffb347"/>
+  <path d="M0 330q200-70 420-30t430-20 400 30 350-25v80H0z" fill="#17405f"/>
+  <path d="M30 352v130M204 352v130M378 352v130M552 352v130M726 352v130M900 352v130M1074 352v130M1248 352v130M1422 352v130M1596 352v130" stroke="#b08a5a" stroke-width="18" stroke-linecap="round"/>
+  <rect x="-10" y="366" width="1620" height="18" rx="9" fill="#d8b98a"/>
+  <g transform="translate(20.0 207.5) scale(1.25)"><g>
+    <path d="M24 160h92q-6 26-28 26H50q-20 0-26-26z" fill="#eaf4fb"/>
+    <path d="M24 160h92" stroke="#ffb347" stroke-width="6" stroke-linecap="round"/>
+    <path d="M58 158l34-26" stroke="#eaf4fb" stroke-width="5" stroke-linecap="round"/>
+  </g></g>
+  <g transform="translate(-367.8 151.7) scale(1.55)"><g>
+    <path d="M462 12v150" stroke="#eaf4fb" stroke-width="6" stroke-linecap="round"/>
+    <path d="M470 22c44 34 74 76 86 126h-86z" fill="#eaf4fb"/>
+    <path d="M454 40c-34 28-58 62-70 108h70z" fill="#8fd3ff"/>
+    <path d="M376 160h196q-12 26-46 26H420q-32 0-44-26z" fill="#8fd3ff"/>
+    <path d="M376 160h196" stroke="#eaf4fb" stroke-width="6" stroke-linecap="round"/>
+  </g></g>
+  <g transform="translate(342.5 170.3) scale(1.45)"><g>
+    <path d="M150 158l196-10q16 2 12 12-12 26-44 26H184q-24 0-34-28z" fill="#a8532e"/>
+    <path d="M156 170h196" stroke="#f3dcc0" stroke-width="5" stroke-linecap="round"/>
+    <path d="M250 152l14-24h10l-4 23z" fill="#bfe3fb"/>
+    <path d="M196 156h44" stroke="#f3dcc0" stroke-width="7" stroke-linecap="round"/>
+    <path d="M160 156v-26" stroke="#eaf4fb" stroke-width="4" stroke-linecap="round"/>
+    <path d="M162 130h22l-6 8 6 8h-22z" fill="#ffb347"/>
+  </g></g>
+  <g transform="translate(-133.9 120.1) scale(1.72)"><g>
+    <path d="M724 60v-34M708 34h32" stroke="#eaf4fb" stroke-width="5" stroke-linecap="round"/>
+    <path d="M694 88l12-28h70l16 28z" fill="#cfe6f5"/>
+    <path d="M652 122l20-34h136l26 34z" fill="#eaf4fb"/>
+    <path d="M684 100h112" stroke="#14324a" stroke-width="9" stroke-linecap="round"/>
+    <path d="M616 152l16-30h214l22 22z" fill="#cfe6f5"/>
+    <path d="M650 136h170" stroke="#14324a" stroke-width="9" stroke-linecap="round" stroke-dasharray="26 12"/>
+    <path d="M604 150l268-10q10 2 6 12-16 34-50 34H644q-28 0-40-36z" fill="#eaf4fb"/>
+    <path d="M612 164h258" stroke="#ffb347" stroke-width="6" stroke-linecap="round"/>
+  </g></g>
+  <g transform="translate(1028.8 263.3) scale(0.95)"><g>
+    <path d="M462 12v150" stroke="#eaf4fb" stroke-width="6" stroke-linecap="round"/>
+    <path d="M470 22c44 34 74 76 86 126h-86z" fill="#eaf4fb"/>
+    <path d="M454 40c-34 28-58 62-70 108h70z" fill="#ffb347"/>
+    <path d="M376 160h196q-12 26-46 26H420q-32 0-44-26z" fill="#8fd3ff"/>
+    <path d="M376 160h196" stroke="#eaf4fb" stroke-width="6" stroke-linecap="round"/>
+  </g></g>
+  <path d="M-40 432q44.0 -16 88 0t88 0t88 0t88 0t88 0t88 0t88 0t88 0t88 0t88 0t88 0t88 0t88 0t88 0t88 0t88 0t88 0t88 0t88 0t88 0V560H-40z" fill="url(#sea)"/>
+  <path d="M-70 474q55.0 -12 110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0t110 0" fill="none" stroke="#4fb3ee" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+  <path d="M-20 516q65.0 -12 130 0t130 0t130 0t130 0t130 0t130 0t130 0t130 0t130 0t130 0t130 0t130 0t130 0t130 0" fill="none" stroke="#4fb3ee" stroke-width="6" stroke-linecap="round" opacity=".45"/>
+  </g>
+</svg>

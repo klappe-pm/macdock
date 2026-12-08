@@ -7,8 +7,8 @@ Issues and pull requests are welcome.
 The project has no dependencies. You need macOS and Node.js 22.13 or newer.
 
 ```sh
-git clone https://github.com/klappe-pm/mac-osx-dock.git
-cd mac-osx-dock
+git clone https://github.com/klappe-pm/macdock.git
+cd macdock
 npm test
 ```
 
