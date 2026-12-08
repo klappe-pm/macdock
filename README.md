@@ -58,7 +58,7 @@ Mac Dock replaces that with a Dock icon per project. Pick a project folder in th
 - **One click to a running app.** A launcher starts only its own service, waits until it answers, then opens the browser. If the service is already running, it is reused.
 - **A loading page, at once.** While a service starts, the browser window opens straight away and shows its progress, then becomes the app the moment it answers.
 - **A whole workspace per project.** One click can open the app, any web page, GitHub draft pull requests, open bugs, the Vercel deployment log, the Supabase dashboard, a terminal already in the repository, your editor and other apps such as Docker. Each window can go to a half, third or corner of the screen you pick.
-- **A control panel for people who prefer clicking.** Add projects by picking a folder, drag icons into order, add small or large spaces between them, design icons and lay out workspaces, all in your browser. Nothing leaves your Mac.
+- **A control panel for people who prefer clicking.** A first-run setup finds the apps in your code folder and puts them in the Dock. After that, add more by picking a folder, drag icons into order, add small or large spaces between them, design icons and lay out workspaces, all in your browser. Nothing leaves your Mac.
 - **Icons from Lucide.** Pick any of the 1,600+ icons on [lucide.dev](https://lucide.dev/icons), choose its colors and size, and get a proper macOS-shaped Dock icon. Or use the project's initial.
 - **Your Dock, in your order.** Launchers sit together in the order you set, with small or large spaces where you want them. Groups let you pin, for example, only your work projects.
 - **Four kinds of launcher.** Start a Node service, start a Docker Compose project, open a static HTML file, or open a web address.
@@ -74,13 +74,13 @@ Mac Dock replaces that with a Dock icon per project. Pick a project folder in th
 - **One broken project does not break the rest.** A project with a mistake is reported and skipped. The others keep working.
 - **No dependencies.** Node's standard library plus tools that ship with macOS. Nothing to `npm install`.
 - **Rebuilds only what changed.** An app is rebuilt only when its name, icon or launcher changes, so the permissions macOS gave it stay put.
-- **Reversible.** Replaced and uninstalled app bundles are kept in a local backup folder.
+- **Reversible.** Replaced and uninstalled apps are kept as zip archives in a local backup folder, and `uninstall` clears every permission macOS gave them.
 
 ## Requirements
 
 | Requirement | Notes |
 |---|---|
-| macOS | Uses `osacompile`, `codesign`, `defaults`, `plutil`, `lsof`, `sips` and `iconutil`, all of which ship with macOS. |
+| macOS | Uses `osacompile`, `codesign`, `defaults`, `plutil`, `lsof`, `sips`, `iconutil`, `ditto` and `tccutil`, all of which ship with macOS. |
 | Node.js 22.13 or newer | Any install works: Homebrew, the official installer, or a version manager. |
 | Docker Desktop | Optional. Only needed for `compose` launchers. |
 
@@ -104,20 +104,19 @@ npm link
 
 The examples below use `macdock`. Without the link, use `node scripts/dock.mjs` from the checkout instead; everything else is the same.
 
-Project folders are explicit. Out of the box, only this checkout is allowed to hold projects, which is enough for the bundled examples. Before you add a project of your own, list the folder that holds it in [`settings.projectRoots`](#settings).
+Project folders are explicit. Out of the box, only this checkout is allowed to hold projects, which is enough for the bundled examples. The control panel's setup allows your code folder for you; from the command line, list it in [`settings.projectRoots`](#settings) before adding a project of your own.
 
 ## Quick start
 
 The repository includes three small example projects so you can see a launcher work before writing any configuration.
 
-**If you prefer clicking**, run these two commands once and do everything else in the control panel that opens in your browser:
+**If you prefer clicking**, run one command and do everything else in the control panel that opens in your browser:
 
 ```sh
-npm run init
 npm run ui
 ```
 
-In the panel, choose **Settings > Add Mac Dock to the Dock** to get a Mac Dock icon that opens the panel from then on. See [Control panel](#control-panel).
+A short setup asks where your code lives, lists the apps it finds there, and puts the ones you tick in the Dock, together with a Mac Dock icon that opens the panel from then on. See [Control panel](#control-panel).
 
 **From the command line:**
 
@@ -136,7 +135,7 @@ Two new icons appear in your Dock. Click **Hello Server**: a small Node service 
 When you have seen enough, remove the examples:
 
 ```sh
-node scripts/dock.mjs uninstall --stop
+npm run uninstall
 ```
 
 Then add your own projects. Open `config/projects.json`, list the folder that holds your projects, and remove the example entries:
@@ -168,13 +167,15 @@ The control panel opens in your browser. The first time, a short setup walks you
 After that, the panel does everything the command line does:
 
 - **Your Dock** at the top shows the launchers in their Dock order. Drag an icon to move it. Click the gap before an icon to add a small space, again for a large one, and again to remove it. Arrow keys move a focused icon.
-- **Projects** lists every project with its state. **Open** does what a Dock click does. **Start** and **Stop** control the service without opening anything. The **⋯** menu edits, shows the log, restarts, pins, disables or removes a project.
+- **Your Mac Dock apps** lists every app with its state. **Open** does what a Dock click does. **Start** and **Stop** control the service without opening anything. The **⋯** menu edits, shows the log, restarts, pins, disables or removes an app. An app that cannot run says why, and offers neither Open nor Start.
 - If some apps sit in a folder Mac Dock may not open yet, a banner offers to allow that folder in one click.
-- **Add app** asks for a folder, through the macOS folder picker if you like, and fills in the details it can work out. If the folder is outside your project folders, it offers to add the folder that holds it.
-- The project editor has four tabs. **General** covers how the project starts, its port, its group and the space before it. **Workspace** sets the browser, profile and display, and lists what opens and where, with ready-made layouts. **Links** connects GitHub, Vercel and Supabase and adds their pages to the workspace in one click. **Icon** searches Lucide, previews the icon live and builds it.
+- **Add app** asks for a folder, through the macOS folder picker if you like, and fills in the details it can work out. If the folder is outside your code folders, it offers to allow the folder that holds it.
+- The app editor has four tabs. **General** covers how the app starts, its port, its group and the space before it. **Workspace** sets the browser, profile and display, and lists what opens and where, with ready-made layouts. **Links** connects GitHub, Vercel and Supabase and adds their pages to the workspace in one click. **Icon** searches Lucide, previews the icon live and builds it.
 - **Apply to Dock** builds what changed and updates the Dock. The amber dot in the top bar tells you when something has not been applied yet.
-- **Settings** lists your project folders, chooses which groups are pinned, turns the loading page on or off, and adds a Mac Dock icon to your Dock.
+- **Settings** lists your code folders (`settings.projectRoots`), chooses which groups are pinned, turns the loading page on or off, adds a Mac Dock icon to your Dock, and runs setup again.
 - **Check setup** runs `doctor`.
+
+If `config/projects.json` does not exist yet, `macdock ui` creates it from the example first, as `init` would.
 
 The panel listens only on `127.0.0.1`, needs the one-time address that `macdock ui` opens, and stops by itself after 30 minutes without use. Running `macdock ui` again, or clicking the Mac Dock icon, reuses a panel that is already open. See [Security](#security).
 
@@ -185,14 +186,14 @@ Run commands from the checkout, or from anywhere after `npm link`. Commands prin
 | Command | npm shortcut | What it does |
 |---|---|---|
 | `macdock init` | `npm run init` | Creates `config/projects.json` from the example. Never overwrites an existing file. |
-| `macdock ui [--install]` | `npm run ui` | Opens the [control panel](#control-panel). `--install` builds a Mac Dock app that opens it, and pins it to the Dock. |
+| `macdock ui [--install]` | `npm run ui` | Opens the [control panel](#control-panel), creating the configuration first if there is none. `--install` builds a Mac Dock app that opens it, and pins it to the Dock. |
 | `macdock detect PATH` | | Shows the entry `add --from` would save for a folder. Changes nothing. |
-| `macdock add --from PATH` | | Adds a project from its folder. `--id`, `--name`, `--group`, `--icon` and `--no-dock` adjust the result. |
+| `macdock add --from PATH` | | Adds a project from its folder. `--id`, `--name`, `--group`, `--icon`, `--github`, `--vercel`, `--supabase` and `--no-dock` adjust the result. |
 | `macdock add --id ID --name NAME ...` | | Adds a project from options. See [Everyday use](#everyday-use). |
 | `macdock remove --project ID [--stop]` | | Removes a project from the configuration, its Dock tile and its app. `--stop` stops its service first. |
 | `macdock rename --project ID --name NAME` | | Renames a project, sets its old app aside and runs `apply`. |
 | `macdock plan` | `npm run plan` | Validates the configuration and lists what would be installed. Projects with a mistake are listed under problems. Changes nothing. |
-| `macdock apply` | `npm run apply` | Builds an app for every enabled project whose app is missing or out of date, and updates the Dock to match. `install` is an alias. |
+| `macdock apply` | `npm run apply` | Builds an app for every enabled project whose app is missing or out of date, refreshes the helper and an installed Mac Dock app, and updates the Dock to match. `install` is an alias. |
 | `macdock order ID [ID ...]` | | Puts these projects first, in this order. The Dock follows at the next `apply`. |
 | `macdock spacer --project ID --before small\|large\|none` | | Adds or removes a space before a project's Dock icon. |
 | `macdock set --project ID --dock true\|false` | | Saves whether a project should be pinned. Takes effect at the next `apply`. |
@@ -208,7 +209,7 @@ Run commands from the checkout, or from anywhere after `npm link`. Commands prin
 | `macdock ports` | `npm run ports` | Lists the ports projects use, whether something listens on them, and the next free port. |
 | `macdock logs [ID] [--lines N]` | `npm run logs` | With an ID, shows the end of that project's service log. Without one, shows recent launcher activity. Shows 40 lines unless you pass `--lines`. |
 | `macdock doctor` | `npm run doctor` | Checks this machine and every project and prints one line per check, marked `ok` or `FIX`. |
-| `macdock uninstall [--project ID] [--stop] [--purge]` | | Removes this tool's apps and Dock tiles. Your configuration is kept. See [Uninstall](#uninstall). |
+| `macdock uninstall [--project ID] [--stop] [--purge]` | `npm run uninstall` | Removes this tool's apps, Dock tiles and permissions, and closes the control panel. Your configuration is kept. The npm shortcut adds `--stop`. See [Uninstall](#uninstall). |
 | `node scripts/render-icons.mjs [ID]` | `npm run icons` | Builds Dock icons from your own source artwork. See [Icons](#icons). |
 
 To pass options through an npm shortcut, put them after `--`, for example `npm run logs -- hello-server --lines 100`.
@@ -277,7 +278,7 @@ The app stays in `~/Applications/Projects/`, where you can open it from Finder o
 
 **Disable a project.** Set `enabled` to `false` and run `npm run apply`. An installed launcher for a disabled project shows a message instead of starting anything.
 
-**Rename a project.** Run `macdock rename --project ID --name "New Name"`, or change the name in the control panel and apply. Apps are stored by name, so the old app is set aside in `local/backups/`. If you edit the name in `config/projects.json` by hand instead, `doctor` reports the app left behind, and a full `uninstall` removes it.
+**Rename a project.** Run `macdock rename --project ID --name "New Name"`, or change the name in the control panel and apply. Apps are stored by name, so the old app is kept as a zip archive in `local/backups/`. If you edit the name in `config/projects.json` by hand instead, `doctor` reports the app left behind, and a full `uninstall` removes it.
 
 **Arrange the Dock.** Launchers sit together in the Dock, in the order of `config/projects.json`. Change the order with `macdock order` or by dragging in the control panel, add spaces with `macdock spacer`, then `apply`. The block of launchers stays where its first icon already is; your other Dock icons keep their places.
 
@@ -310,7 +311,7 @@ With a project id, `logs` shows that service's own output. Without one, it shows
 
 Each `process` launcher appends its service's output to `local/logs/<id>.log`, with a timestamped marker line at each start. Launcher activity is recorded in `local/logs/launcher.jsonl`, one JSON object per line, with the events `installed`, `started`, `reused`, `opened`, `failed`, `stopped` and `uninstalled`. `logs` removes escape sequences and control characters before printing, so a service's colors are not shown.
 
-**Update Mac Dock.** After pulling a new version, run `npm run apply`. Each installed app carries its own copy of the launcher script and keeps using the old one until then.
+**Update Mac Dock.** After pulling a new version, run `npm run apply`. Each installed app carries its own copy of the launcher script and keeps using the old one until then. `apply` also refreshes Mac Dock Helper and the Mac Dock app, for example to pick up a new icon.
 
 ### What happens when you click
 
@@ -487,7 +488,7 @@ The service runs with the project folder as its working directory. It is treated
 |---|---|---|
 | `file` | yes | An existing `.html` file inside the project, relative to it. |
 
-No service is started. The file opens in your default browser and the app exits. A `file` launcher does not accept `lifecycle`.
+No service is started. The file opens in the workspace browser, or your default browser, and the app exits. A `file` launcher does not accept `lifecycle`.
 
 #### `compose`: start a Docker Compose project
 
@@ -611,7 +612,7 @@ When a project positions its windows, `apply` also builds Mac Dock Helper (`loca
 
 Each app is a thin wrapper around its own copy of the launcher script, `launch.mjs`. The script loads `config/projects.json` from this checkout, validates the entry again, and runs the steps described in [What happens when you click](#what-happens-when-you-click).
 
-An attached app is a small stay-open applet. It runs the launcher when you open it and again each time you click its Dock icon. Every few seconds it asks the launcher for the service's state. After a 20 second grace period, two checks in a row that find the service neither running nor starting make the app close. When you quit the app, it asks the launcher to stop the service first. An app that closes by itself does that only when the state was definitely `stopped`, so a busy Docker or a port conflict never takes a healthy service down. A detached app and a `file` app run the launcher once in the background and exit.
+An attached app is a small stay-open applet. It runs the launcher when you open it and again each time you click its Dock icon. Every few seconds it asks the launcher for the service's state. After a 20 second grace period, two checks in a row that find the service neither running nor starting make the app close. When you quit the app, it asks the launcher to stop the service first. An app that closes by itself does that only when the state was definitely `stopped`, so a busy Docker or a port conflict never takes a healthy service down. A detached app, a `file` app and a `url` app run the launcher once in the background and exit.
 
 Files the tool creates:
 
@@ -630,6 +631,7 @@ Files the tool creates:
 | `local/ui.json` | The address of a running control panel, so it is reused. Readable only by you. |
 | `assets/<id>/` | Icons made with `icon` or the control panel. Ignored by git. |
 | `~/Applications/Projects/Mac Dock Helper.app` | The helper that places windows, when a project uses positions. |
+| `~/Applications/Projects/Mac Dock.app` | Opens the control panel, after `macdock ui --install` or setup. |
 | `~/Library/LaunchAgents/local.mac-osx-dock.<id>.plist` | Login items for services with `startAtLogin`. |
 
 Log files are readable only by you. When a log grows past 5 MB it is renamed with a `.1` suffix, replacing the previous `.1` file, and a new log is started.
@@ -651,7 +653,7 @@ Start with `npm run doctor`. It checks the machine and every project and says wh
 | Message or symptom | What to do |
 |---|---|
 | `config/projects.json was not found` | Run `npm run init`. |
-| `checkout escapes its allowed directory` | The project is outside this checkout and outside every listed folder. Add the folder that holds it to `settings.projectRoots`. |
+| `checkout escapes its allowed directory`, or **Folder not allowed** in the panel | The project is outside this checkout and outside every listed folder. Click **Allow** on the banner in the control panel, or add the folder that holds it to `settings.projectRoots`. |
 | `settings.projectRoots cannot be your whole home folder` | List the folder that holds your projects, such as `~/code`, not `~` or a folder above it. |
 | `settings.projectRoots entry is not a usable directory` | The entry does not exist, is not a folder, or is `/`. |
 | `must be owned by you`, `is writable by other users` | The configuration file or the `config` folder can be changed by someone else. Run the `chmod go-w` command shown in the message. |
@@ -684,7 +686,9 @@ Start with `npm run doctor`. It checks the machine and every project and says wh
 | `workspace.profile needs a Chromium browser` | Profiles work with Chrome, Brave, Edge, Vivaldi and Chromium. Set `workspace.browser` to one of them. |
 | The loading page says the launcher has finished | The launcher stopped before the service was ready, usually after an error alert. Check `macdock logs ID`. |
 | `Could not reach unpkg.com` | Lucide icons are downloaded when you pick one. Check your connection, or use `--letter`. |
-| The control panel says the link has expired | Run `macdock ui` again, or click the Mac Dock icon. Each panel has its own address. |
+| The control panel says the link has expired, or asks you to open it with `macdock ui` | Run `macdock ui` again, or click the Mac Dock icon. Each panel has its own address. |
+| The Mac Dock icon shows a plain default picture | Run `npm run apply` or `macdock ui --install` to rebuild it with the current icon. If the Dock still shows the old one, run `killall Dock`. |
+| Setup does not appear | It runs until it is completed or skipped once. Open it from **Settings > Run setup again**. |
 | `add --from` says a framework is not installed yet | Run `npm install` in the project, then add it again. The development server must exist in `node_modules`. |
 
 ## Uninstall
@@ -701,7 +705,7 @@ This removes the Dock tiles, including the Mac Dock icon, the spaces this tool a
 |---|---|
 | `--project ID` | Uninstall only this project. Leftover launchers from other projects are left alone. |
 | `--stop` | Stop the services of the projects being uninstalled first. Without it, running services keep running. |
-| `--purge` | Also delete `local/backups/`, `local/logs/`, `local/locks/`, `local/run/`, `local/place/` and `local/cache/`. This includes the bundles the uninstall just set aside. Cannot be combined with `--project`, and is refused when `local` is a symbolic link. |
+| `--purge` | Also delete `local/backups/`, `local/logs/`, `local/locks/`, `local/run/`, `local/place/`, `local/cache/` and `local/setup-done`, so setup runs again next time. This includes the archives the uninstall just made. Cannot be combined with `--project`, and is refused when `local` is a symbolic link. |
 
 To remove everything:
 
@@ -709,7 +713,7 @@ To remove everything:
 macdock uninstall --stop --purge
 ```
 
-Then delete the checkout and, if it is empty, `~/Applications/Projects/`.
+Then, if you ran `npm link`, run `npm unlink -g macdock`. Delete the checkout and, if it is empty, `~/Applications/Projects/`.
 
 ## Development
 
@@ -717,12 +721,13 @@ Then delete the checkout and, if it is empty, `~/Applications/Projects/`.
 npm test
 ```
 
-The tests replace every system command with a fake, so they never touch your Dock, your Applications folder or Docker. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+The tests replace every system command with a fake, so they never touch your Dock, your Applications folder, Docker or macOS privacy settings. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ```
 config/projects.example.json   example configuration
 examples/                      three small projects used by the example
 resources/default.icns         the icon used when a project has none of its own
+resources/macdock.svg, .icns   the Mac Dock app icon, a boat bow at the dock, and its source
 scripts/dock.mjs               command line entry point (the macdock command)
 scripts/core.mjs               validation, installation, Dock updates, launching, stopping, logging
 scripts/launch.mjs             the script each Dock app runs
@@ -731,7 +736,7 @@ scripts/place.mjs              the script Mac Dock Helper runs to open and place
 scripts/loading.mjs            the loading page
 scripts/icons.mjs              Lucide and letter icons, and the icon renderer
 scripts/detect.mjs             project detection for add --from
-scripts/ui.mjs, scripts/ui/    the control panel server and page
+scripts/ui.mjs, scripts/ui/    the control panel server, page and first-run setup
 scripts/plist.mjs              property list reading and writing
 scripts/render-icons.mjs       builds icons from your own artwork
 site/                          the macdock.dev page
