@@ -444,7 +444,7 @@ export function installApp(app, applicationsDir, scriptsDir, execute = run, { fo
 export function installHelper(root, applicationsDir, scriptsDir, node, execute = run) {
   const place = path.join(applicationsDir, HELPER_NAME + '.app', 'Contents/Resources/place.mjs');
   const source = `do shell script ${JSON.stringify(`${shellQuote(node)} ${shellQuote(place)} >/dev/null 2>&1`)}`;
-  return buildBundle({ name: HELPER_NAME, identifier: HELPER_ID, managerRoot: root, logId: 'helper', applicationsDir, source, stayOpen: false, background: true, icon: path.join(root, 'resources/default.icns'), scriptsDir, scripts: [...BUNDLED, 'place.mjs'], data: { id: 'helper', node, files: { 'helper.json': { managerRoot: root } } }, execute });
+  return buildBundle({ name: HELPER_NAME, identifier: HELPER_ID, managerRoot: root, logId: 'helper', applicationsDir, source, stayOpen: false, background: true, icon: [path.join(root, 'resources/macdock.icns'), path.join(root, 'resources/default.icns')].find(file => fs.existsSync(file)), scriptsDir, scripts: [...BUNDLED, 'place.mjs'], data: { id: 'helper', node, files: { 'helper.json': { managerRoot: root } } }, execute });
 }
 
 // The settings app opens the Mac Dock control panel in the browser.
