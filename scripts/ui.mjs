@@ -83,6 +83,17 @@ export function uiState(root, options = {}) {
   };
 }
 
+// What the panel may show about a failed request. Mac Dock's own checks throw plain errors whose
+// message says what to fix ("Colors must look like #0f766e"), and the panel needs to show them. Any
+// other failure, such as a programming error or a system call, is logged to the terminal running
+// the panel and reported generically, so no stack, code location or system detail reaches the page.
+export function publicMessage(error) {
+  const ours = error instanceof Error && Object.getPrototypeOf(error) === Error.prototype && error.code === undefined && typeof error.message === 'string';
+  if (ours) return error.message.split('\n')[0].slice(0, 500);
+  console.error('Mac Dock control panel request failed:', error);
+  return 'Something went wrong. The terminal running macdock ui has the details.';
+}
+
 function realFolder(folder) {
   try { const real = fs.realpathSync.native(folder); return fs.statSync(real).isDirectory() ? real : null; } catch { return null; }
 }
@@ -238,10 +249,7 @@ export function createUiServer(root, options = {}) {
         input = await readBody(request);
       }
       send(200, await handler(input) ?? {});
-    } catch (error) {
-      console.error('UI request failed:', error);
-      send(400, { error: 'Request failed' });
-    }
+    } catch (error) { send(400, { error: publicMessage(error) }); }
   });
   return new Promise((resolve, reject) => {
     server.once('error', reject);

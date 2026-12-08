@@ -12,7 +12,7 @@ import { lucideShapes, lucideIconSvg, iconOptions, searchCatalog, letterIconSvg,
 import { detectProject, freePort, githubRepository } from '../scripts/detect.mjs';
 import { startLoadingPage } from '../scripts/loading.mjs';
 import { executeSteps, drain } from '../scripts/place.mjs';
-import { createUiServer } from '../scripts/ui.mjs';
+import { createUiServer, publicMessage } from '../scripts/ui.mjs';
 import { editProject, addProject, reorder, setSettings, renameProject } from '../scripts/dock.mjs';
 
 function fixture(t, extra = {}) {
@@ -395,4 +395,14 @@ test('the control panel starts from the example configuration, apply refreshes a
   fs.mkdirSync(path.join(f.root, 'local'), { recursive: true }); fs.writeFileSync(path.join(f.root, 'local/setup-done'), 'x');
   await main(['uninstall', '--purge'], { ...options, resetPermissions: () => {}, registerApp: () => {} });
   assert.equal(fs.existsSync(path.join(f.root, 'local/setup-done')), false);
+});
+
+test('the control panel shows why a change was refused, but never the details of an unexpected failure', t => {
+  t.mock.method(console, 'error', () => {});
+  assert.equal(publicMessage(new Error('Colors must look like #0f766e\n    at iconOptions (icons.mjs:40:11)')), 'Colors must look like #0f766e');
+  const generic = /^Something went wrong/;
+  assert.match(publicMessage(new TypeError("Cannot read properties of undefined (reading 'launch')")), generic);
+  assert.match(publicMessage(Object.assign(new Error("ENOENT: no such file or directory, open '/Users/me/x'"), { code: 'ENOENT' })), generic);
+  assert.match(publicMessage('a thrown string'), generic);
+  assert.equal(console.error.mock.callCount(), 3);
 });
