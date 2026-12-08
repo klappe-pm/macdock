@@ -238,7 +238,10 @@ export function createUiServer(root, options = {}) {
         input = await readBody(request);
       }
       send(200, await handler(input) ?? {});
-    } catch (error) { send(400, { error: String(error?.message ?? error).slice(0, 2000) }); }
+    } catch (error) {
+      console.error('UI request failed:', error);
+      send(400, { error: 'Request failed' });
+    }
   });
   return new Promise((resolve, reject) => {
     server.once('error', reject);
