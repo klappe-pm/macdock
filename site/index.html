@@ -52,7 +52,7 @@
           <p id="demo-text">This page is served by examples/hello-server/server.mjs on port 4810.</p>
         </div>
       </div>
-      <p class="narration" id="demo-narration" aria-live="polite">Hello Server is running: see the dot under its icon. Click any of the three bright icons to see what its launcher does.</p>
+      <p class="narration" id="demo-narration" aria-live="polite">Hello Server is running. Click any of the three bright icons to see what its launcher does.</p>
       <p class="demo-controls"><button class="quit" id="demo-quit" type="button">Quit Hello Server</button></p>
     </div>
   </div>
@@ -89,7 +89,7 @@
       <h2>One click replaces four steps.</h2>
       <p>Opening a local app usually means finding its folder, remembering the start command, waiting, then typing a port number. A launcher does all of that, and it is careful about it.</p>
       <p>There are three kinds. A <strong>process</strong> launcher starts a Node service. A <strong>file</strong> launcher opens a static page. A <strong>compose</strong> launcher starts a Docker Compose project.</p>
-      <p>A service launcher behaves like any other Mac app: it is open while its service runs and it shows the running dot. If you would rather leave a service running in the background, set <code>"lifecycle": "detached"</code> and the app exits as soon as the page is open.</p>
+      <p>A service launcher behaves like any other Mac app: it is open while its service runs. If you would rather leave a service running in the background, set <code>"lifecycle": "detached"</code> and the app exits as soon as the page is open.</p>
     </div>
     <ol class="steps">
       <li><strong>It rereads your configuration.</strong> Change a port or an argument and the next click uses it. No reinstall.</li>
@@ -281,7 +281,7 @@ npm run apply</code></pre>
       </div>
 
       <div class="panel" role="tabpanel" id="panel-page" aria-labelledby="tab-page" hidden>
-        <p>Opens one HTML file. No service is started, so the app exits at once and shows no running dot. Included as <code>examples/hello-page</code>.</p>
+        <p>Opens one HTML file. No service is started, so the app exits at once. Included as <code>examples/hello-page</code>.</p>
 <pre class="code"><code>{
   "id": "hello-page",
   "name": "Hello Page",
@@ -356,7 +356,7 @@ npm run apply</code></pre>
       </div>
 
       <div class="panel" role="tabpanel" id="panel-detached" aria-labelledby="tab-detached" hidden>
-        <p>For a service you want left running, such as an API that other projects call. With <code>"lifecycle": "detached"</code> the app exits as soon as the page is open and shows no running dot. The service keeps running until you stop it with <code>node scripts/dock.mjs stop --project api</code>.</p>
+        <p>For a service you want left running, such as an API that other projects call. With <code>"lifecycle": "detached"</code> the app exits as soon as the page is open. The service keeps running until you stop it with <code>node scripts/dock.mjs stop --project api</code>.</p>
 <pre class="code"><code>{
   "id": "api",
   "name": "API",
@@ -464,7 +464,7 @@ npm run apply</code></pre>
     <div>
       <h2>Install</h2>
       <p>You need a Mac and Node.js 22.13 or newer. There is nothing to build and no packages to download. Docker Desktop is only needed for Compose launchers.</p>
-      <p><code>npm run apply</code> puts two example apps in your Dock. Click <strong>Hello Server</strong> to see one work. A dot appears under its icon while the service runs. Choose Quit from the icon's menu to stop it.</p>
+      <p><code>npm run apply</code> puts two example apps in your Dock. Click <strong>Hello Server</strong> to see one work. The app stays open while the service runs. Choose Quit from the icon's menu to stop it.</p>
       <p>To use your own projects, list the folder that holds them under <code>settings.projectRoots</code> in <code>config/projects.json</code>, then add each project with <code>node scripts/dock.mjs add</code>. Only folders you list can hold projects. Your whole home folder, and any folder that contains it, is refused.</p>
       <p>Changed your mind? <code>node scripts/dock.mjs uninstall --stop</code> stops the services and removes the apps and their Dock tiles.</p>
     </div>
