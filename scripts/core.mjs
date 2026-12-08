@@ -3,14 +3,22 @@ import path from 'node:path';
 import os from 'node:os';
 import http from 'node:http';
 import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { parsePlist, plistValue } from './plist.mjs';
+import { validateWorkspace, validateLinks, pageAddress, planWorkspace, hasPlacement, defaultBrowser } from './workspace.mjs';
+import { startLoadingPage } from './loading.mjs';
 
 export const PREFIX = 'local.mac-osx-dock.';
 const CONTROL = /[\0-\x1f\x7f]/;
 const SYSTEM_PATH = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin', '/usr/sbin', '/sbin'];
 const NODE_ALIASES = ['/opt/homebrew/bin/node', '/usr/local/bin/node'];
 const DOCKER_LOCATIONS = ['/usr/local/bin/docker', '/opt/homebrew/bin/docker', '~/.docker/bin/docker', '/Applications/Docker.app/Contents/Resources/bin/docker'];
-const SETTINGS = ['node', 'docker', 'projectRoots', 'applicationsDir'];
+const SETTINGS = ['node', 'docker', 'projectRoots', 'applicationsDir', 'dockGroups', 'loadingPage'];
+const GROUP = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,39}$/;
+export const HELPER_ID = 'local.mac-osx-dock-helper', SETTINGS_ID = 'local.mac-osx-dock-settings';
+export const HELPER_NAME = 'Mac Dock Helper', SETTINGS_NAME = 'Mac Dock';
+// Files every launcher bundle carries. The helper also carries place.mjs.
+export const BUNDLED = ['core.mjs', 'launch.mjs', 'plist.mjs', 'workspace.mjs', 'loading.mjs'];
 const executable = file => { try { fs.accessSync(file, fs.constants.X_OK); return fs.statSync(file).isFile(); } catch { return false; } };
 const searchPath = first => [...new Set([path.dirname(first), ...SYSTEM_PATH])].join(':');
 export const expandHome = (value, home = os.homedir()) => value === '~' ? home : value.startsWith('~/') ? path.join(home, value.slice(2)) : value;
@@ -75,7 +83,14 @@ export function loadSettings(config, root, home = os.homedir()) {
     applicationsDir = directory(settings.applicationsDir, 'applicationsDir');
     if (applicationsDir === home || !inside(home, applicationsDir)) throw new Error('settings.applicationsDir must be a folder inside your home directory');
   }
-  return { node: resolveNode(settings), docker: resolveDocker(settings), projectRoots, applicationsDir };
+  // Which groups are pinned. Without the setting, every group is.
+  let dockGroups = null;
+  if (settings.dockGroups !== undefined) {
+    if (!Array.isArray(settings.dockGroups) || settings.dockGroups.some(group => typeof group !== 'string' || !GROUP.test(group))) throw new Error('settings.dockGroups must be a list of group names');
+    dockGroups = settings.dockGroups;
+  }
+  if (settings.loadingPage !== undefined && typeof settings.loadingPage !== 'boolean') throw new Error('settings.loadingPage must be true or false');
+  return { node: resolveNode(settings), docker: resolveDocker(settings), projectRoots, applicationsDir, dockGroups, loadingPage: settings.loadingPage !== false };
 }
 
 function checkoutPath(root, value, projectRoots) {
@@ -125,9 +140,18 @@ export function validateApplication(app, root, settings = loadSettings({}, root)
     if (launch.open !== undefined) openTarget(launch.open);
     if (launch.services !== undefined && (!Array.isArray(launch.services) || !launch.services.length || launch.services.some(x => typeof x !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(x)))) throw new Error('services must be a list of Compose service names');
     if (launch.create !== undefined && typeof launch.create !== 'boolean') throw new Error('create must be true or false');
+  } else if (launch?.kind === 'url') {
+    // A project with no local service: a click opens its address and its workspace.
+    launch.url = pageAddress(launch.url);
   } else throw new Error('Unknown launcher kind');
-  if (launch.lifecycle !== undefined && (launch.kind === 'file' || !['attached', 'detached'].includes(launch.lifecycle))) throw new Error('lifecycle must be "attached" or "detached", and applies only to services');
-  return { ...app, checkout, icon, managerRoot: root, tools: { node: settings.node, docker: settings.docker } };
+  const service = ['process', 'compose'].includes(launch.kind);
+  if (launch.lifecycle !== undefined && (!service || !['attached', 'detached'].includes(launch.lifecycle))) throw new Error('lifecycle must be "attached" or "detached", and applies only to services');
+  if (app.group !== undefined && (typeof app.group !== 'string' || !GROUP.test(app.group))) throw new Error('group must be a short name of letters, digits, spaces, hyphens or underscores');
+  if (app.spacerBefore !== undefined && !['small', 'large'].includes(app.spacerBefore)) throw new Error('spacerBefore must be "small" or "large"');
+  if (app.startAtLogin !== undefined && (typeof app.startAtLogin !== 'boolean' || (app.startAtLogin && !service))) throw new Error('startAtLogin must be true or false, and applies only to services');
+  validateLinks(app.links);
+  validateWorkspace(app.workspace, app);
+  return { ...app, checkout, icon, managerRoot: root, applicationsDir: settings.applicationsDir, loadingPage: settings.loadingPage, tools: { node: settings.node, docker: settings.docker } };
 }
 
 function validEndpoint(launch) {
@@ -170,7 +194,10 @@ export function readConfig(root) {
       const validated = validateApplication(app, root, settings);
       const name = app.name.toLowerCase();
       if (ids.has(app.id) || names.has(name)) throw new Error('Duplicate application identity');
-      ids.add(app.id); names.add(name); applications.push(validated);
+      ids.add(app.id); names.add(name);
+      // A project in a group that is not shown is installed but not pinned.
+      const shown = !settings.dockGroups || !validated.group || settings.dockGroups.includes(validated.group);
+      applications.push(shown ? validated : { ...validated, dock: false, hiddenByGroup: true });
     } catch (error) { problems.push({ id: typeof app?.id === 'string' && app.id ? app.id : `#${index + 1}`, error: error.message }); }
   });
   return { config, applications, problems, settings };
@@ -229,21 +256,48 @@ export function setDock(root, id, dock) {
   });
 }
 
+// The launchers form one block in the Dock, in the order of config/projects.json, with any spacers
+// the projects ask for. The block sits where the first launcher already is, or at the end. Every other
+// tile keeps its order. A spacer belongs to the block when it carries this tool's marker, or when it
+// sits between two launchers.
+const SPACER_TYPES = { small: 'small-spacer-tile', large: 'spacer-tile' };
+const isSpacer = tile => ['spacer-tile', 'small-spacer-tile', 'flex-spacer-tile'].includes(tile?.['tile-type']);
+export const spacerTile = size => ({ 'tile-data': { 'file-label': '', 'macdock-spacer': size }, 'tile-type': SPACER_TYPES[size] });
+
 export function dockTiles(existing, applications, applicationsDir, { removeOrphans = false } = {}) {
   const byId = new Map(applications.map(app => [bundleId(app), app]));
-  const seen = new Set(), result = [];
-  for (const tile of existing) {
-    const id = tile?.['tile-data']?.['bundle-identifier'];
-    const app = byId.get(id);
-    if (!app) { if (!(removeOrphans && typeof id === 'string' && id.startsWith(PREFIX))) result.push(tile); continue; }
-    if (!app.dock || seen.has(id)) continue;
-    seen.add(id);
-    result.push(app.enabled ? makeTile(app, applicationsDir, tile) : tile);
+  const idOf = tile => tile?.['tile-data']?.['bundle-identifier'];
+  const configured = tile => byId.has(idOf(tile));
+  const ours = tile => typeof idOf(tile) === 'string' && idOf(tile).startsWith(PREFIX);
+  // Spacers between two launchers, or marked as ours, are rebuilt with the block.
+  const managed = new Set();
+  existing.forEach((tile, index) => {
+    if (!isSpacer(tile)) return;
+    if (tile['tile-data']?.['macdock-spacer']) { managed.add(index); return; }
+    let before = index - 1, after = index + 1;
+    while (before >= 0 && isSpacer(existing[before])) before--;
+    while (after < existing.length && isSpacer(existing[after])) after++;
+    if (ours(existing[before]) && ours(existing[after])) managed.add(index);
+  });
+  const old = new Map(), rest = [];
+  let anchor = -1;
+  existing.forEach((tile, index) => {
+    if (configured(tile)) { if (anchor < 0) anchor = rest.length; if (!old.has(idOf(tile))) old.set(idOf(tile), tile); return; }
+    if (managed.has(index)) { if (anchor < 0) anchor = rest.length; return; }
+    if (removeOrphans && ours(tile)) return;
+    rest.push(tile);
+  });
+  const block = [];
+  for (const app of applications) {
+    if (!app.dock) continue;
+    const previous = old.get(bundleId(app));
+    // A disabled project keeps a tile it already has, but is never added.
+    if (!app.enabled && !previous) continue;
+    if (app.spacerBefore) block.push(spacerTile(app.spacerBefore));
+    block.push(app.enabled ? makeTile(app, applicationsDir, previous) : previous);
   }
-  for (const app of applications) if (app.enabled && app.dock && !seen.has(bundleId(app))) {
-    result.push(makeTile(app, applicationsDir)); seen.add(bundleId(app));
-  }
-  return result;
+  if (anchor < 0) anchor = rest.length;
+  return [...rest.slice(0, anchor), ...block, ...rest.slice(anchor)];
 }
 
 function makeTile(app, applicationsDir, old = {}) {
@@ -277,13 +331,14 @@ export const isAttached = app => app.launch.kind !== 'file' && app.launch.lifecy
 
 function appletSource(invoke, attached, idleSeconds) {
   const shell = command => `do shell script ${JSON.stringify(command)}`;
-  const open = shell(`exec ${invoke} >/dev/null 2>&1 &`);
+  const open = shell(`exec ${invoke} >/dev/null 2>&1 &`), reopen = shell(`exec ${invoke} reopen >/dev/null 2>&1 &`);
   if (!attached) return open;
   return [
     'property startedAt : 0', 'property misses : 0', 'property stopOnQuit : true',
-    'on openProject()', '  set startedAt to (current date)', '  set misses to 0', '  set stopOnQuit to true', '  ' + open, 'end openProject',
-    'on run', '  openProject()', 'end run',
-    'on reopen', '  openProject()', 'end reopen',
+    // The first click opens the whole workspace. A click on the open app reopens only the project's page.
+    'on openProject(command)', '  set startedAt to (current date)', '  set misses to 0', '  set stopOnQuit to true', '  if command is "reopen" then', '    ' + reopen, '  else', '    ' + open, '  end if', 'end openProject',
+    'on run', '  openProject("open")', 'end run',
+    'on reopen', '  openProject("reopen")', 'end reopen',
     // The grace period covers the moment between the click and the launcher taking its lock.
     // One failed check never closes the app, and the app closing by itself stops the service only
     // after a definite "stopped": a busy Docker or a port conflict must not take a healthy service down.
@@ -325,39 +380,97 @@ export function plistRead(file, execute = run) {
   return JSON.parse(execute('/usr/bin/plutil', ['-convert', 'json', '-o', '-', file]));
 }
 
-export function installApp(app, applicationsDir, scriptsDir, execute = run) {
-  if (!fs.existsSync(app.icon)) throw new Error(`Missing icon: ${app.icon}`);
-  const destination = path.join(applicationsDir, app.name + '.app');
+// A bundle is rebuilt only when what it is made of changes: its applet, the scripts it carries, its
+// icon or its identity. Settings are read from config/projects.json at every click, so changing a
+// workspace, a port or a group needs no rebuild. An unchanged bundle keeps its signature, and so
+// keeps any permission macOS has given it.
+function fingerprint(parts) {
+  const hash = createHash('sha256');
+  for (const part of parts) hash.update(typeof part === 'string' ? part : JSON.stringify(part)).update('\0');
+  return hash.digest('hex');
+}
+
+function buildBundle({ name, identifier, managerRoot, logId, applicationsDir, source, stayOpen, background, icon, scriptsDir, scripts, data, execute, force = false }) {
+  const destination = path.join(applicationsDir, name + '.app');
+  const print = fingerprint([source, stayOpen, background, identifier, name, data, ...scripts.map(file => fs.readFileSync(path.join(scriptsDir, file))), fs.readFileSync(icon)]);
   if (fs.existsSync(destination)) {
     // Anything without a readable identity of ours is unrelated, including a folder that is not a bundle.
-    let identifier;
-    try { identifier = plistRead(path.join(destination, 'Contents/Info.plist'), execute)?.CFBundleIdentifier; } catch {}
-    if (identifier !== bundleId(app)) throw new Error(`Refusing to replace unrelated app: ${destination}`);
+    let identifier_;
+    try { identifier_ = plistRead(path.join(destination, 'Contents/Info.plist'), execute)?.CFBundleIdentifier; } catch {}
+    if (identifier_ !== identifier) throw new Error(`Refusing to replace unrelated app: ${destination}`);
+    let built;
+    try { built = fs.readFileSync(path.join(destination, 'Contents/Resources/build.txt'), 'utf8').trim(); } catch {}
+    if (!force && built === print) return { bundle: destination, changed: false };
   }
   fs.mkdirSync(applicationsDir, { recursive: true });
   const staging = fs.mkdtempSync(path.join(applicationsDir, '.dock-build-'));
-  const bundle = path.join(staging, app.name + '.app');
+  const bundle = path.join(staging, name + '.app');
   try {
-    const launcher = path.join(destination, 'Contents/Resources/launch.mjs');
-    const invoke = `${shellQuote(app.tools.node)} ${shellQuote(launcher)}`;
-    const attached = isAttached(app);
-    execute('/usr/bin/osacompile', ['-o', bundle, '-e', appletSource(invoke, attached, app.launch.kind === 'compose' ? 10 : 4), ...(attached ? ['-s'] : [])]);
+    execute('/usr/bin/osacompile', ['-o', bundle, '-e', source, ...(stayOpen ? ['-s'] : [])]);
     const resources = path.join(bundle, 'Contents/Resources');
     fs.mkdirSync(resources, { recursive: true });
-    for (const script of ['core.mjs', 'launch.mjs', 'plist.mjs']) fs.copyFileSync(path.join(scriptsDir, script), path.join(resources, script));
-    fs.copyFileSync(app.icon, path.join(resources, app.id + '.icns'));
-    atomicJson(path.join(resources, 'app.json'), app);
+    for (const script of scripts) fs.copyFileSync(path.join(scriptsDir, script), path.join(resources, script));
+    const iconFile = (data.id ?? 'app') + '.icns';
+    fs.copyFileSync(icon, path.join(resources, iconFile));
+    for (const [file, value] of Object.entries(data.files ?? {})) atomicJson(path.join(resources, file), value);
+    fs.writeFileSync(path.join(resources, 'build.txt'), print + '\n');
     const plist = path.join(bundle, 'Contents/Info.plist');
     const info = plistRead(plist, execute);
     delete info.CFBundleIconName;
-    Object.assign(info, { CFBundleIdentifier: bundleId(app), CFBundleName: app.name, CFBundleDisplayName: app.name, CFBundleIconFile: app.id + '.icns', LSUIElement: !attached });
+    Object.assign(info, { CFBundleIdentifier: identifier, CFBundleName: name, CFBundleDisplayName: name, CFBundleIconFile: iconFile, LSUIElement: background });
     fs.writeFileSync(plist, execute('/usr/bin/plutil', ['-convert', 'xml1', '-o', '-', '-'], { input: JSON.stringify(info) }));
     execute('/usr/bin/codesign', ['--force', '--sign', '-', bundle]);
-    if (fs.existsSync(destination)) setAside(app.managerRoot, app.id, destination);
-    logEvent(app.managerRoot, app.id, 'installed', { bundle: destination });
+    if (fs.existsSync(destination)) setAside(managerRoot, logId, destination);
+    logEvent(managerRoot, logId, 'installed', { bundle: destination });
     fs.renameSync(bundle, destination);
-    return destination;
+    return { bundle: destination, changed: true };
   } finally { fs.rmSync(staging, { recursive: true, force: true }); }
+}
+
+export function installApp(app, applicationsDir, scriptsDir, execute = run, { force = false } = {}) {
+  if (!fs.existsSync(app.icon)) throw new Error(`Missing icon: ${app.icon}`);
+  const destination = path.join(applicationsDir, app.name + '.app');
+  const launcher = path.join(destination, 'Contents/Resources/launch.mjs');
+  const invoke = `${shellQuote(app.tools.node)} ${shellQuote(launcher)}`;
+  const attached = isAttached(app);
+  // The bundle carries only what it needs to find its project again.
+  const identity = { id: app.id, name: app.name, managerRoot: app.managerRoot };
+  buildBundle({ name: app.name, identifier: bundleId(app), managerRoot: app.managerRoot, logId: app.id, applicationsDir, source: appletSource(invoke, attached, app.launch.kind === 'compose' ? 10 : 4), stayOpen: attached, background: !attached, icon: app.icon, scriptsDir, scripts: BUNDLED, data: { id: app.id, node: app.tools.node, files: { 'app.json': identity } }, execute, force });
+  return destination;
+}
+
+// The helper opens workspaces and places windows for every launcher, so that macOS asks for
+// permission to move windows once, for this one app, and never for each project.
+export function installHelper(root, applicationsDir, scriptsDir, node, execute = run) {
+  const place = path.join(applicationsDir, HELPER_NAME + '.app', 'Contents/Resources/place.mjs');
+  const source = `do shell script ${JSON.stringify(`${shellQuote(node)} ${shellQuote(place)} >/dev/null 2>&1`)}`;
+  return buildBundle({ name: HELPER_NAME, identifier: HELPER_ID, managerRoot: root, logId: 'helper', applicationsDir, source, stayOpen: false, background: true, icon: path.join(root, 'resources/default.icns'), scriptsDir, scripts: [...BUNDLED, 'place.mjs'], data: { id: 'helper', node, files: { 'helper.json': { managerRoot: root } } }, execute });
+}
+
+// The settings app opens the Mac Dock control panel in the browser.
+export function installSettingsApp(root, applicationsDir, scriptsDir, node, execute = run) {
+  const command = `${shellQuote(node)} ${shellQuote(path.join(scriptsDir, 'dock.mjs'))} ui --open >/dev/null 2>&1 &`;
+  const icon = [path.join(root, 'resources/macdock.icns'), path.join(root, 'resources/default.icns')].find(file => fs.existsSync(file));
+  return buildBundle({ name: SETTINGS_NAME, identifier: SETTINGS_ID, managerRoot: root, logId: 'settings', applicationsDir, source: `do shell script ${JSON.stringify(command)}`, stayOpen: false, background: false, icon, scriptsDir, scripts: [], data: { id: 'macdock', node, files: {} }, execute });
+}
+
+// A service with startAtLogin gets a login item that starts it without opening anything.
+export function syncLoginItems(applications, applicationsDir, home = os.homedir()) {
+  const folder = path.join(home, 'Library/LaunchAgents'), changed = [];
+  const wanted = new Map(applications.filter(app => app.enabled && app.startAtLogin).map(app => [bundleId(app) + '.plist', app]));
+  if (fs.existsSync(folder)) for (const name of fs.readdirSync(folder)) {
+    if (name.startsWith(PREFIX) && name.endsWith('.plist') && !wanted.has(name)) { fs.rmSync(path.join(folder, name), { force: true }); changed.push({ removed: name }); }
+  }
+  for (const [name, app] of wanted) {
+    const launcher = path.join(applicationsDir, app.name + '.app', 'Contents/Resources/launch.mjs');
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">'
+      + plistValue({ Label: bundleId(app), ProgramArguments: [app.tools.node, launcher, 'start'], RunAtLoad: true, ProcessType: 'Background' }) + '</plist>\n';
+    const file = path.join(folder, name);
+    let current = null;
+    try { current = fs.readFileSync(file, 'utf8'); } catch {}
+    if (current !== xml) { fs.mkdirSync(folder, { recursive: true }); fs.writeFileSync(file, xml, { mode: 0o644 }); changed.push({ written: name }); }
+  }
+  return changed;
 }
 
 // Replaced and uninstalled bundles are kept under local/backups rather than deleted.
@@ -529,19 +642,53 @@ export async function stopService(app, dependencies = {}) {
   return { stopped: targets.size > 0 };
 }
 
+// Opens the project's page and the rest of its workspace. When windows need placing, and the helper
+// app is installed, the helper does the opening and placing; otherwise the launcher opens everything
+// itself, and windows appear where their applications put them.
+export function openWorkspace(app, target, { full = true, execute = run } = {}) {
+  const helper = app.applicationsDir && path.join(app.applicationsDir, HELPER_NAME + '.app');
+  if (hasPlacement(app) && helper && fs.existsSync(helper)) {
+    const folder = path.join(app.managerRoot, 'local/place');
+    fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
+    const file = path.join(folder, `${Date.now()}-${process.pid}-${app.id}.json`);
+    fs.writeFileSync(file, JSON.stringify({ id: app.id, target, full }), { mode: 0o600, flag: 'wx' });
+    execute('/usr/bin/open', ['-g', helper]);
+    return { helper: true };
+  }
+  const steps = planWorkspace(app, target, { full, browser: app.workspace?.browser ?? null });
+  for (const step of steps) { try { execute(step.command, step.args); } catch (error) { if (step.kind === 'page' && step.target === target) throw error; } }
+  return { helper: false, steps: steps.length };
+}
+
+// mode "open" is a click that launches the app, "reopen" a click on an app that is already open (only
+// the project's page opens again), and "start" starts the service without opening anything.
 export async function launchApplication(app, dependencies = {}) {
-  const execute = dependencies.run ?? run;
+  const execute = dependencies.run ?? run, mode = dependencies.mode ?? 'open';
+  const show = (target, full = mode === 'open') => (dependencies.openWorkspace ?? openWorkspace)(app, target, { full, execute });
   const release = acquireLock(app.managerRoot, app.id);
   if (!release) return { alreadyLaunching: true };
   const cleanup = () => { release(); process.exit(1); };
   process.once('SIGTERM', cleanup); process.once('SIGINT', cleanup);
   const note = (event, detail) => logEvent(app.managerRoot, app.id, event, detail);
-  let child;
+  // The loading page opens at once, in the window the project's page will use.
+  const loadingFactory = dependencies.loading === undefined ? (app.loadingPage === false ? null : startLoadingPage) : dependencies.loading;
+  let child, loading = null;
+  const beginLoading = async () => {
+    if (mode === 'start' || !loadingFactory) return;
+    try { loading = await loadingFactory(app); show(loading.url); } catch { loading?.close(); loading = null; }
+  };
+  const finish = async target => {
+    if (mode === 'start') { note('started-in-background'); return { ready: target }; }
+    if (loading) { loading.ready(target); await loading.settle(); }
+    else show(target);
+    note('opened', { target }); return { opened: target };
+  };
   try {
     if (app.launch.kind === 'file') {
       const file = relativePath(app.checkout, app.launch.file, app.checkout, 'launch file');
-      execute('/usr/bin/open', [file]); note('opened', { target: file }); return { opened: file };
+      show(file); note('opened', { target: file }); return { opened: file };
     }
+    if (app.launch.kind === 'url') { show(app.launch.url); note('opened', { target: app.launch.url }); return { opened: app.launch.url }; }
     const launch = app.launch, url = `http://127.0.0.1:${launch.port}${launch.route}`;
     if (launch.kind === 'compose') {
       const healthy = dependencies.probe ?? probe, target = launch.open === undefined ? url : openTarget(launch.open);
@@ -559,9 +706,10 @@ export async function launchApplication(app, dependencies = {}) {
         const action = exists ? ['start'] : ['up', '-d', '--no-build', '--pull', 'never'];
         try { compose(...action, ...composeServices(app)); } catch (error) { if (error === late) throw error; throw new Error(`${app.name} could not be started; check Docker Desktop and retry`); }
         note('started', { containers: exists ? 'existing' : 'created' });
+        await beginLoading();
       }
       while (Date.now() < deadline) {
-        if (published() && await healthy(url)) { execute('/usr/bin/open', [target]); note('opened', { target }); return { opened: target }; }
+        if (published() && await healthy(url)) return await finish(target);
         await new Promise(resolve => setTimeout(resolve, dependencies.pollMs ?? 350));
       }
       throw late;
@@ -581,6 +729,7 @@ export async function launchApplication(app, dependencies = {}) {
         try { fs.mkdirSync(path.dirname(runRecord(app)), { recursive: true, mode: 0o700 }); fs.writeFileSync(runRecord(app), JSON.stringify({ pid: child.pid, started: processStart(child.pid, execute), startedAt: new Date().toISOString() }), { mode: 0o600 }); } catch {}
       }
       note('started', { pid: child.pid });
+      await beginLoading();
     }
     const deadline = Date.now() + (dependencies.timeoutMs ?? 90000);
     while (Date.now() < deadline) {
@@ -588,7 +737,7 @@ export async function launchApplication(app, dependencies = {}) {
       if (checkPort() && await healthy(url)) {
         if (failure || exited) throw new Error(`${app.name} exited before it was ready`);
         if (!checkPort()) throw new Error(`${app.name} stopped before it could be opened`);
-        execute('/usr/bin/open', [url]); note('opened', { target: url }); return { opened: url, pid: child?.pid };
+        return { ...(await finish(url)), pid: child?.pid };
       }
       await new Promise(resolve => setTimeout(resolve, dependencies.pollMs ?? 350));
     }
@@ -599,6 +748,7 @@ export async function launchApplication(app, dependencies = {}) {
     // Its record goes too, so a later stop cannot act on a process id that has since been reused.
     if (child) fs.rmSync(runRecord(app), { force: true });
     note('failed', { error: String(error.message).slice(0, 300) });
+    if (loading) { loading.fail(error.message); await loading.settle(2000); }
     throw error;
   } finally { process.removeListener('SIGTERM', cleanup); process.removeListener('SIGINT', cleanup); release(); }
 }

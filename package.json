@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Turn local development projects into macOS Dock apps that start their own service and open the browser.",
+  "description": "Turn local development projects into macOS Dock apps that start their service, open a placed workspace, and show a loading page while they start.",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/klappe-pm/macdock.git" },
   "scripts": {
@@ -14,8 +14,11 @@
     "status": "node scripts/dock.mjs status",
     "doctor": "node scripts/dock.mjs doctor",
     "logs": "node scripts/dock.mjs logs",
-    "icons": "node scripts/render-icons.mjs"
+    "icons": "node scripts/render-icons.mjs",
+    "ui": "node scripts/dock.mjs ui",
+    "ports": "node scripts/dock.mjs ports"
   },
   "engines": { "node": ">=22.13" },
-  "os": ["darwin"]
+  "os": ["darwin"],
+  "bin": { "macdock": "scripts/dock.mjs" }
 }

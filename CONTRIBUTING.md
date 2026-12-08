@@ -16,9 +16,13 @@ The tests replace every system command with a fake, so they never touch your Doc
 
 Know which commands change your machine before you run them by hand:
 
-- `plan`, `status`, `doctor` and `logs` only read.
-- `init`, `add` and `set` only write `config/projects.json`.
-- `apply` builds apps and updates the Dock. `uninstall` removes them. `stop` stops a project's service.
+- `plan`, `status`, `doctor`, `detect`, `ports`, `icons` and `logs` only read. `icons` and `icon` may download from unpkg.com.
+- `init`, `add`, `set`, `order`, `spacer`, `group` and `groups` only write `config/projects.json`. `icon` also writes `assets/<id>/`.
+- `apply` builds apps, the helper and login items, and updates the Dock. `uninstall` and `remove` take them away. `rename` sets an app aside and applies.
+- `open`, `start`, `restart` and `stop` start or stop a project's service. `open` also opens its workspace.
+- `ui` starts the control panel on 127.0.0.1, which can do all of the above. `ui --install` builds the Mac Dock app and pins it.
+
+The tests start the loading page and the control panel on 127.0.0.1 with random ports, and use a temporary folder in place of your home folder for login items.
 
 `npm run doctor` is a quick way to see whether your own setup is healthy.
 
@@ -27,6 +31,7 @@ Know which commands change your machine before you run them by hand:
 - Keep it dependency free. The tool uses Node's standard library and commands that ship with macOS.
 - Add or update a test for every behavior change. New validation rules need a case that is accepted and a case that is refused.
 - Do not loosen a safety check without explaining why in the pull request. See [SECURITY.md](SECURITY.md) for what the checks protect. That covers the explicit project folders, the manifest ownership check, the network exposure check and the rule that stopping only touches a project's own processes.
+- The control panel lives in `scripts/ui/`: plain HTML, CSS and JavaScript with no build step and no third-party code. Keep it working under its Content Security Policy: no inline scripts, styles or event handlers.
 - Keep the documentation in step with the code. A change to commands, options or messages should update `README.md`, `SECURITY.md` and the page under `site/` in the same pull request.
 - Never commit `config/projects.json`, anything under `assets/` or anything under `local/`. They are ignored on purpose: they describe one person's machine.
 - Report security problems privately, as described in [SECURITY.md](SECURITY.md).

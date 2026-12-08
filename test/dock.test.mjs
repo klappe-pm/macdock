@@ -19,7 +19,7 @@ function fixture(t) {
   fs.mkdirSync(path.join(root, 'config'), { recursive: true }); fs.mkdirSync(path.join(root, 'assets'), { recursive: true }); fs.mkdirSync(checkout);
   fs.writeFileSync(path.join(root, 'assets/icon.icns'), 'test icon'); fs.writeFileSync(path.join(checkout, 'index.html'), '<p>fixture</p>'); fs.writeFileSync(path.join(checkout, 'server.mjs'), '');
   const app = { id: 'fixture', name: "Project's App", enabled: true, dock: true, checkout: "../project's folder", icon: 'assets/icon.icns', launch: { kind: 'process', command: 'node', args: ['server.mjs'], port: 4567, route: '/', env: { PORT: '4567', APP_CONFIG: '{checkout}/local/dev/config.json' } } };
-  const config = { schemaVersion: 1, settings: { projectRoots: [parent] }, applications: [app], preserved: { value: true } };
+  const config = { schemaVersion: 1, settings: { projectRoots: [parent], loadingPage: false }, applications: [app], preserved: { value: true } };
   const write = () => fs.writeFileSync(path.join(root, 'config/projects.json'), JSON.stringify(config)); write();
   return { parent, root, checkout, app, config, write, resolved: () => loadConfig(root).applications[0] };
 }
@@ -292,10 +292,17 @@ test('installation builds quoted wrapper and unique icon, signs, backs up owned 
   const info = JSON.parse(fs.readFileSync(path.join(destination, 'Contents/Info.plist')));
   assert.equal(info.CFBundleIdentifier, bundleId(app)); assert.equal(info.CFBundleIconFile, 'fixture.icns'); assert.equal('CFBundleIconName' in info, false);
   const embedded = JSON.parse(fs.readFileSync(path.join(destination, 'Contents/Resources/app.json')));
-  assert.equal(embedded.checkout, f.checkout); assert.equal(embedded.managerRoot, f.root);
+  // The bundle carries only what finds the project again; everything else is read at each click.
+  assert.deepEqual(embedded, { id: 'fixture', name: "Project's App", managerRoot: f.root });
   const source = calls.find(x => x[0].endsWith('osacompile'))[1][3];
   assert.ok(source.includes('launch.mjs')); assert.ok(source.includes('do shell script')); assert.ok(source.includes('>/dev/null 2>&1 &'));
+  // An unchanged bundle is left alone, so it keeps its signature and any permission macOS gave it.
   installApp(app, apps, scripts, execute);
+  assert.equal(calls.filter(x => x[0].endsWith('codesign')).length, 1);
+  assert.equal(fs.existsSync(path.join(f.root, 'local/backups')), false);
+  installApp({ ...app, launch: { ...app.launch, port: 4999 } }, apps, scripts, execute);
+  assert.equal(calls.filter(x => x[0].endsWith('codesign')).length, 1);
+  installApp(app, apps, scripts, execute, { force: true });
   assert.equal(fs.readdirSync(path.join(f.root, 'local/backups')).length, 1);
   assert.equal(calls.filter(x => x[0].endsWith('codesign')).length, 2);
 });
@@ -309,10 +316,10 @@ test('installation refuses unrelated app before compiling or replacing it', t =>
 
 test('apply installs enabled apps and updates membership without executing a launcher', t => {
   const f = fixture(t), calls = [];
-  const result = main(['apply'], { root: f.root, platform: 'darwin', checkTools: () => {}, installApp: app => { calls.push(['install', app.id]); return '/fixture.app'; }, updateDock: apps => { calls.push(['dock', apps[0].dock]); return true; }, run: () => assert.fail('service command executed') });
+  const result = main(['apply'], { root: f.root, platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [], installApp: app => { calls.push(['install', app.id]); return '/fixture.app'; }, updateDock: apps => { calls.push(['dock', apps[0].dock]); return true; }, run: () => assert.fail('service command executed') });
   assert.deepEqual(calls, [['install', 'fixture'], ['dock', true]]); assert.equal(result.dockChanged, true);
   assert.equal('launch' in result.applications[0], false);
-  withSettingsLock(f.root, () => assert.throws(() => main(['apply'], { root: f.root, platform: 'darwin', checkTools: () => {} }), /busy/));
+  withSettingsLock(f.root, () => assert.throws(() => main(['apply'], { root: f.root, platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [] }), /busy/));
 });
 
 test('status exposes installed and pinned booleans with safe fields only', t => {
@@ -379,7 +386,7 @@ test('the shipped example manifest is valid against the shipped example projects
 
 test('uninstall sets aside only bundles this tool built and unpins every managed tile', t => {
   const f = fixture(t), apps = path.join(f.parent, 'Apps'), bundle = path.join(apps, f.app.name + '.app'), seen = [];
-  const options = { root: f.root, applicationsDir: apps, platform: 'darwin', checkTools: () => {}, run: (_command, args) => fs.readFileSync(args.at(-1), 'utf8'), updateDock: applications => { seen.push(applications.map(app => app.dock)); return true; } };
+  const options = { root: f.root, applicationsDir: apps, platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [], run: (_command, args) => fs.readFileSync(args.at(-1), 'utf8'), updateDock: applications => { seen.push(applications.map(app => app.dock)); return true; } };
   const write = id => { fs.mkdirSync(path.join(bundle, 'Contents'), { recursive: true }); fs.writeFileSync(path.join(bundle, 'Contents/Info.plist'), JSON.stringify({ CFBundleIdentifier: id })); };
   write('com.unrelated.app');
   assert.deepEqual(main(['uninstall'], options).removed, []); assert.ok(fs.existsSync(bundle));
@@ -402,7 +409,7 @@ test('one broken project is reported and skipped while the others keep working',
   const plan = main(['plan'], { root: f.root });
   assert.deepEqual(plan.applications.map(app => app.id), ['good']); assert.equal(plan.problems.length, 2);
   const calls = [];
-  const applied = main(['apply'], { root: f.root, platform: 'darwin', checkTools: () => {}, installApp: app => { calls.push(app.id); return '/x.app'; }, updateDock: () => false });
+  const applied = main(['apply'], { root: f.root, platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [], installApp: app => { calls.push(app.id); return '/x.app'; }, updateDock: () => false });
   assert.deepEqual(calls, ['good']); assert.equal(applied.problems.length, 2);
 });
 
@@ -517,7 +524,7 @@ test('uninstall can target one project, stop services, clear leftovers and purge
   f.config.applications = [f.app, { ...f.app, id: 'other', name: 'Other' }]; f.write();
   const make = (name, id) => { const bundle = path.join(apps, name + '.app'); fs.mkdirSync(path.join(bundle, 'Contents'), { recursive: true }); fs.writeFileSync(path.join(bundle, 'Contents/Info.plist'), JSON.stringify({ CFBundleIdentifier: id })); return bundle; };
   const mine = make(f.app.name, 'local.mac-osx-dock.fixture'), other = make('Other', 'local.mac-osx-dock.other'), orphan = make('Renamed Long Ago', 'local.mac-osx-dock.old-name'), foreign = make('Someone Else', 'com.unrelated.app');
-  const options = { root: f.root, applicationsDir: apps, platform: 'darwin', checkTools: () => {}, run: (_command, args) => fs.readFileSync(args.at(-1), 'utf8'), updateDock: (applications, _dir, _run, extra) => { dock.push([applications.map(app => app.dock), extra]); return true; }, stopService: async app => ({ stopped: app.id === 'other' }) };
+  const options = { root: f.root, applicationsDir: apps, platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [], run: (_command, args) => fs.readFileSync(args.at(-1), 'utf8'), updateDock: (applications, _dir, _run, extra) => { dock.push([applications.map(app => app.dock), extra]); return true; }, stopService: async app => ({ stopped: app.id === 'other' }) };
   assert.deepEqual(main(['uninstall', '--project', 'fixture'], options).removed, [mine]);
   assert.deepEqual(dock[0], [[false, true], { removeOrphans: false }]);
   assert.ok(fs.existsSync(other) && fs.existsSync(orphan));
@@ -632,7 +639,7 @@ test('the launcher script refuses unknown commands instead of launching', () => 
 test('purge refuses a linked local folder, and unlinks rather than follows a linked subfolder', t => {
   const f = fixture(t), outside = path.join(f.parent, 'outside'), keep = path.join(outside, 'logs/keep.txt');
   fs.mkdirSync(path.dirname(keep), { recursive: true }); fs.writeFileSync(keep, 'keep');
-  const options = { root: f.root, applicationsDir: path.join(f.parent, 'Apps'), platform: 'darwin', checkTools: () => {}, run: () => assert.fail('command executed'), updateDock: () => false };
+  const options = { root: f.root, applicationsDir: path.join(f.parent, 'Apps'), platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [], run: () => assert.fail('command executed'), updateDock: () => false };
   fs.symlinkSync(outside, path.join(f.root, 'local'));
   assert.throws(() => main(['uninstall', '--purge'], { ...options, updateDock: () => assert.fail('Dock changed') }), /symbolic link/);
   assert.ok(fs.existsSync(keep));
@@ -648,7 +655,7 @@ test('flags need a value that is not another flag and may be given once', t => {
   assert.throws(() => main([...base, '--name', '--no-dock'], { root: f.root }), /Usage/);
   assert.throws(() => main([...base, '--name', 'Second', '--name', 'Third'], { root: f.root }), /Usage/);
   assert.throws(() => main([...base, '--name', 'Second', '--no-dock', '--no-dock'], { root: f.root }), /Usage/);
-  assert.throws(() => main(['uninstall', '--project', '--purge'], { root: f.root, platform: 'darwin', checkTools: () => {} }), /Usage/);
+  assert.throws(() => main(['uninstall', '--project', '--purge'], { root: f.root, platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [] }), /Usage/);
   assert.throws(() => main(['uninstall', '--project'], { root: f.root }), /Usage/);
   assert.throws(() => main(['logs', '--lines'], { root: f.root }), /Usage/);
   assert.equal(readConfig(f.root).applications.length, 1);
@@ -673,7 +680,7 @@ test('installation refuses a folder that is in the way and is not a bundle of ou
 test('apply skips and reports a project whose icon is missing instead of stopping', t => {
   const f = fixture(t), calls = [];
   f.config.applications = [f.app, { ...f.app, id: 'no-icon', name: 'No Icon', icon: 'assets/missing.icns' }]; f.write();
-  const result = main(['apply'], { root: f.root, platform: 'darwin', checkTools: () => {}, installApp: app => { calls.push(app.id); return '/x.app'; }, updateDock: () => false });
+  const result = main(['apply'], { root: f.root, platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [], installApp: app => { calls.push(app.id); return '/x.app'; }, updateDock: () => false });
   assert.deepEqual(calls, ['fixture']);
   assert.deepEqual(result.problems.map(problem => problem.id), ['no-icon']); assert.match(result.problems[0].error, /icon is missing/);
 });
