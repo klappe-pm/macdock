@@ -677,3 +677,11 @@ test('apply skips and reports a project whose icon is missing instead of stoppin
   assert.deepEqual(calls, ['fixture']);
   assert.deepEqual(result.problems.map(problem => problem.id), ['no-icon']); assert.match(result.problems[0].error, /icon is missing/);
 });
+
+test('a pasted trailing shell comment is ignored rather than treated as arguments', t => {
+  const f = fixture(t);
+  const plan = main(['plan', '#', 'shows', 'what', 'would', 'be', 'installed,', 'changes', 'nothing'], { root: f.root });
+  assert.equal(plan.applications[0].id, 'fixture');
+  assert.deepEqual(main(['set', '--project', 'fixture', '--dock', 'false', '#note'], { root: f.root }), { project: 'fixture', dock: false });
+  assert.throws(() => main(['plan', 'extra'], { root: f.root }), /Usage/);
+});

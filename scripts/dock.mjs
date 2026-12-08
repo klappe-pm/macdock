@@ -48,6 +48,8 @@ function tail(file, lines) {
 // Synchronous, except that stopping a service returns a promise.
 export function main(args = process.argv.slice(2), options = {}) {
   const root = options.root ?? path.dirname(scripts);
+  // A pasted trailing comment reaches us as arguments in shells that do not treat # as a comment (zsh by default).
+  if (args.some(arg => arg === '#' || arg.startsWith('#'))) args = args.slice(0, args.findIndex(arg => arg.startsWith('#')));
   const [command = 'plan', ...rest] = args;
   const manifestFile = path.join(root, 'config/projects.json');
 

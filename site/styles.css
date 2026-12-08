@@ -130,7 +130,7 @@ code { font: 0.9em var(--mono); }
 .tabs button[aria-selected="true"] { background: var(--harbor); color: #fff; }
 .panel[hidden] { display: none; }
 .panel > p { max-width: 40rem; }
-.panel .note { margin-top: 1rem; font-size: 0.97rem; color: var(--ink-soft); }
+.note { margin-top: 1rem; font-size: 0.97rem; color: var(--ink-soft); }
 .code { position: relative; margin: 0; padding: 1.3rem 1.5rem; border-radius: 12px; background: var(--harbor-deep); color: #d9e8f4; font: 0.84rem/1.65 var(--mono); overflow-x: auto; }
 .code code { font: inherit; }
 .code.quick { margin-top: 1.5rem; }

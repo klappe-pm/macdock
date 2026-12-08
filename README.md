@@ -92,10 +92,12 @@ Project folders are explicit. Out of the box, only this checkout is allowed to h
 The repository includes three small example projects so you can see a launcher work before writing any configuration.
 
 ```sh
-npm run init      # creates config/projects.json from the example
-npm run plan      # shows what would be installed, changes nothing
-npm run apply     # builds the apps and pins them to the Dock
+npm run init
+npm run plan
+npm run apply
 ```
+
+`init` creates `config/projects.json` from the example. `plan` shows what would be installed and changes nothing. `apply` builds the apps and pins them to the Dock.
 
 Two new icons appear in your Dock. Click **Hello Server**: a small Node service starts and its page opens in your browser. The app stays open, so the Dock shows a running dot under its icon. Click the icon again and the page reopens. Right-click the icon and choose **Quit** to stop the service.
 
@@ -206,9 +208,11 @@ Stopping only touches what belongs to the project. For a `process` launcher, tha
 **See what happened.**
 
 ```sh
-node scripts/dock.mjs logs hello-server    # the service's own output
-node scripts/dock.mjs logs                 # launcher activity for every project
+node scripts/dock.mjs logs hello-server
+node scripts/dock.mjs logs
 ```
+
+With a project id, `logs` shows that service's own output. Without one, it shows launcher activity for every project.
 
 Each `process` launcher appends its service's output to `local/logs/<id>.log`, with a timestamped marker line at each start. Launcher activity is recorded in `local/logs/launcher.jsonl`, one JSON object per line, with the events `installed`, `started`, `reused`, `opened`, `failed`, `stopped` and `uninstalled`. `logs` removes escape sequences and control characters before printing, so a service's colors are not shown.
 
