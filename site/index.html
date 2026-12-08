@@ -125,7 +125,7 @@
       </figure>
       <figure class="shot">
         <img src="assets/panel-icon.jpg" alt="The Icon tab: a teal shopping bag icon preview, color swatches, size and line weight sliders, and a grid of Lucide icons matching shopping." width="1366" height="683" loading="lazy">
-        <figcaption><strong>Icons from Lucide.</strong> Search 1,600 icons, choose colors, size and weight, and get a Dock icon shaped like every other Mac app.</figcaption>
+        <figcaption><strong>Icons from Lucide.</strong> Search 1,600+ icons, choose colors, size and weight, and get a Dock icon shaped like every other Mac app.</figcaption>
       </figure>
     </div>
     <p class="lede">Adding another app later is choosing its folder. Window positions need one permission, given once to a small helper app. macOS does not let apps pick a desktop Space, so positions apply to a display.</p>
@@ -407,7 +407,7 @@ npm run ui</code></pre>
       <div><dt>A configuration only you can change</dt><dd>The configuration file is refused unless it is owned by you and no one else can write to it.</dd></div>
       <div><dt>No inherited secrets</dt><dd>Services start with the variables you list and nothing from your shell. Keys named like credentials are refused.</dd></div>
       <div><dt>Not on your network by accident</dt><dd>A service that listens beyond your own machine is refused, and stopped if the launcher started it, unless you set <code>allowNetwork</code>. Compose projects are not checked: bind their published ports to 127.0.0.1 in the Compose file.</dd></div>
-      <div><dt>Only local pages open</dt><dd>Launchers open addresses on your own machine, and only when the port belongs to the project. Workspace pages must be HTTPS, and no workspace item runs a command.</dd></div>
+      <div><dt>Only local pages open</dt><dd>Launchers open addresses on your own machine, and only when the port belongs to the project. Workspace pages must be HTTPS, or HTTP on this machine, and no workspace item runs a command.</dd></div>
       <div><dt>A panel only you can use</dt><dd>The control panel listens on 127.0.0.1, needs a session cookie from a one-time address, refuses other host names and other sites, and stops when idle.</dd></div>
       <div><dt>Stops only what it started</dt><dd>Quit and <code>stop</code> signal only processes running inside the project folder, or stop the project's own containers.</dd></div>
       <div><dt>Nothing is overwritten, nothing lingers</dt><dd>Apps this tool did not build are never replaced. Replaced and uninstalled apps are kept as zip archives, and uninstalling clears every permission macOS gave them.</dd></div>
