@@ -4,10 +4,11 @@
 // other web pages and other machines cannot use it. Changes also need a same-origin request header.
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { readConfig, readDock, validateApplication, bundleId, serviceState, run, plistRead, HELPER_NAME } from './core.mjs';
+import { readConfig, readDock, validateApplication, bundleId, serviceState, run, plistRead, expandHome, HELPER_NAME } from './core.mjs';
 import { detectProject, installedApplications } from './detect.mjs';
 import { PRESETS, POSITIONS, CHROMIUM, browserProfiles, defaultBrowser, findApplication } from './workspace.mjs';
 import { lucideCatalog, searchCatalog, lucideSvg, lucideShapes, lucideIconSvg, letterIconSvg, iconOptions, PALETTE, colorFor } from './icons.mjs';
@@ -52,11 +53,38 @@ export function uiState(root, options = {}) {
   });
   const groups = [...new Set(config.applications.map(app => app?.group).filter(Boolean))].sort();
   const helper = fs.existsSync(path.join(settings.applicationsDir, HELPER_NAME + '.app'));
+  // Projects refused only because their folder is not allowed yet, grouped by the folder that holds them,
+  // so the panel can offer to allow it in one click.
+  const blocked = new Map();
+  for (const project of projects) {
+    const folder = /checkout escapes its allowed directory.*settings\.projectRoots: (\/.+)$/.exec(project.problem ?? '')?.[1];
+    if (!folder) continue;
+    const parent = realFolder(path.dirname(folder)) ?? path.dirname(folder), home = os.homedir();
+    const shown = parent.startsWith(home + '/') ? '~' + parent.slice(home.length) : parent;
+    project.blockedFolder = shown;
+    blocked.set(shown, [...(blocked.get(shown) ?? []), project.entry?.name ?? project.entry?.id]);
+  }
+  // Folders where code usually lives, offered by first-run setup.
+  const home = os.homedir(), tilde = folder => folder.startsWith(home + '/') ? '~' + folder.slice(home.length) : folder;
+  const common = ['code', 'Code', 'projects', 'Projects', 'projects/active', 'Developer', 'dev', 'src', 'repos', 'GitHub', 'Documents/GitHub', 'Sites'].map(name => path.join(home, name));
+  // One entry per real folder: macOS folder names ignore case, so ~/projects and ~/Projects are the same.
+  // Mac Dock's own folder is allowed already and holds only its examples, so it is not offered.
+  const seen = new Set([realFolder(root)]), suggestedFolders = [];
+  for (const folder of [...[...blocked.keys()].map(item => expandHome(item)), ...settings.projectRoots, ...common]) {
+    const real = realFolder(folder);
+    if (!real || seen.has(real)) continue;
+    seen.add(real); suggestedFolders.push(tilde(real));
+  }
   return {
-    projects, groups, helper,
+    setupDone: fs.existsSync(path.join(root, 'local/setup-done')), suggestedFolders,
+    projects, groups, helper, blockedFolders: [...blocked].map(([folder, names]) => ({ folder, names })),
     settings: { resolvedRoots: settings.projectRoots, projectRoots: config.settings?.projectRoots ?? [], dockGroups: config.settings?.dockGroups ?? null, loadingPage: config.settings?.loadingPage !== false, applicationsDir: settings.applicationsDir },
     choices: { positions: POSITIONS, presets: Object.keys(PRESETS).concat('supabase:local'), palette: PALETTE, chromium: Object.keys(CHROMIUM), ...(options.applications ?? installedApplications()), defaultBrowser: defaultBrowser(execute) },
   };
+}
+
+function realFolder(folder) {
+  try { const real = fs.realpathSync.native(folder); return fs.statSync(real).isDirectory() ? real : null; } catch { return null; }
 }
 
 export function serviceStates(root, options = {}) {
@@ -118,9 +146,39 @@ function routes(root, options) {
       const taken = new Set(config.applications.map(app => app?.launch?.port).filter(Number.isInteger));
       return detectProject(String(query.get('path') ?? ''), { taken, inUse: options.inUse });
     },
+    // First-run setup: every folder directly inside the chosen one, with what detection makes of it.
+    'GET /api/scan': query => {
+      const folder = path.resolve(expandHome(String(query.get('folder') ?? '')));
+      if (!fs.existsSync(folder) || !fs.statSync(folder).isDirectory()) throw new Error(`Not a folder: ${query.get('folder')}`);
+      const { config } = readConfig(root);
+      const known = new Set(config.applications.map(app => typeof app?.checkout === 'string' ? path.resolve(root, expandHome(app.checkout)) : null));
+      const taken = new Set(config.applications.map(app => app?.launch?.port).filter(Number.isInteger));
+      const found = [];
+      for (const name of fs.readdirSync(folder).filter(name => !name.startsWith('.')).sort((a, b) => a.localeCompare(b)).slice(0, 120)) {
+        const child = path.join(folder, name);
+        try { if (!fs.statSync(child).isDirectory() || name.endsWith('.app')) continue; } catch { continue; }
+        if (known.has(child)) { found.push({ folder: child, name, added: true }); continue; }
+        try {
+          const { entry, notes } = detectProject(child, { taken, inUse: options.inUse });
+          if (entry.launch?.port) taken.add(entry.launch.port);
+          found.push({ folder: child, name, entry, notes, recognized: Boolean(entry.launch) });
+        } catch { found.push({ folder: child, name, recognized: false }); }
+      }
+      return { folder, found };
+    },
+    // Allows a folder for apps, unless a folder already allowed holds it. setSettings refuses the home folder.
+    'POST /api/allow-folder': body => {
+      const value = String(body?.folder ?? '').trim();
+      const folder = path.resolve(expandHome(value));
+      const { settings } = readConfig(root);
+      if (settings.projectRoots.some(allowed => folder === allowed || folder.startsWith(allowed + path.sep))) return { allowed: true, added: false };
+      setSettings(root, current => { current.projectRoots = [...(current.projectRoots ?? []), value]; });
+      return { allowed: true, added: true };
+    },
+    'POST /api/setup-done': () => { fs.mkdirSync(path.join(root, 'local'), { recursive: true, mode: 0o700 }); fs.writeFileSync(path.join(root, 'local/setup-done'), new Date().toISOString(), { mode: 0o600 }); return { done: true }; },
     'POST /api/choose-folder': () => {
       // The native folder chooser. Cancelling returns no path.
-      try { return { path: (options.run ?? run)('/usr/bin/osascript', ['-e', 'POSIX path of (choose folder with prompt "Choose a project folder")']).trim().replace(/\/$/, '') }; }
+      try { return { path: (options.run ?? run)('/usr/bin/osascript', ['-e', 'POSIX path of (choose folder with prompt "Choose a folder")']).trim().replace(/\/$/, '') }; }
       catch { return { path: null }; }
     },
     'GET /api/icons': async query => { const catalog = await lucideCatalog(root, { fetcher: options.fetch }); return { version: catalog.version, icons: searchCatalog(catalog, query.get('q') ?? '', 96) }; },

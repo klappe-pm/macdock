@@ -16,7 +16,8 @@
     "logs": "node scripts/dock.mjs logs",
     "icons": "node scripts/render-icons.mjs",
     "ui": "node scripts/dock.mjs ui",
-    "ports": "node scripts/dock.mjs ports"
+    "ports": "node scripts/dock.mjs ports",
+    "uninstall": "node scripts/dock.mjs uninstall --stop"
   },
   "engines": { "node": ">=22.13" },
   "os": ["darwin"],

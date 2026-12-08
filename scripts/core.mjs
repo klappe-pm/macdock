@@ -268,7 +268,8 @@ export function dockTiles(existing, applications, applicationsDir, { removeOrpha
   const byId = new Map(applications.map(app => [bundleId(app), app]));
   const idOf = tile => tile?.['tile-data']?.['bundle-identifier'];
   const configured = tile => byId.has(idOf(tile));
-  const ours = tile => typeof idOf(tile) === 'string' && idOf(tile).startsWith(PREFIX);
+  // Launchers, plus the Mac Dock app and the helper, which have identifiers of their own.
+  const ours = tile => typeof idOf(tile) === 'string' && (idOf(tile).startsWith(PREFIX) || idOf(tile) === HELPER_ID || idOf(tile) === SETTINGS_ID);
   // Spacers between two launchers, or marked as ours, are rebuilt with the block.
   const managed = new Set();
   existing.forEach((tile, index) => {
@@ -479,14 +480,13 @@ export function setAside(root, id, bundle) {
   fs.mkdirSync(backups, { recursive: true, mode: 0o700 });
   // Two bundles set aside in the same millisecond must not collide: a rename onto an existing backup fails or replaces it.
   let backup, attempt = 0;
-  do backup = path.join(backups, `${id}-${Date.now()}${attempt++ ? '-' + attempt : ''}.app`); while (fs.existsSync(backup));
-  try { fs.renameSync(bundle, backup); }
-  catch (error) {
-    if (error.code !== 'EXDEV') throw error;
-    // The backup folder is on another volume: copy, then remove the original.
-    fs.cpSync(bundle, backup, { recursive: true, verbatimSymlinks: true });
-    fs.rmSync(bundle, { recursive: true, force: true });
-  }
+  // A backup is a zip archive, not an app: macOS registers any app bundle it finds, so a bundle kept
+  // here could be opened by accident and would keep its identifier, and its privacy permissions, alive.
+  // Double-click the archive to get the app back.
+  do backup = path.join(backups, `${id}-${Date.now()}${attempt++ ? '-' + attempt : ''}.app.zip`); while (fs.existsSync(backup));
+  execFileSync('/usr/bin/ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', bundle, backup], { stdio: 'ignore' });
+  fs.chmodSync(backup, 0o600);
+  fs.rmSync(bundle, { recursive: true, force: true });
   return backup;
 }
 

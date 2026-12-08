@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mac Dock</title>
-<link rel="icon" href="logo.svg">
+<link rel="icon" href="icon.png">
 <link rel="stylesheet" href="styles.css">
 <script src="app.js" defer></script>
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><img src="logo.svg" alt="" width="30" height="30"><span>Mac Dock</span></div>
+  <div class="brand"><img src="icon.png" alt="" width="40" height="40"><span>Mac Dock</span></div>
   <p class="pending" id="pending" hidden><span class="pulse" aria-hidden="true"></span><span id="pending-text">Changes not in the Dock yet</span></p>
   <nav class="bar-actions" aria-label="Main">
     <button type="button" class="ghost" id="open-doctor">Check setup</button>
     <button type="button" class="ghost" id="open-settings">Settings</button>
-    <button type="button" class="ghost" id="open-add">Add project</button>
+    <button type="button" class="ghost" id="open-add">Add app</button>
     <button type="button" class="primary" id="apply">Apply to Dock</button>
   </nav>
 </header>
@@ -26,20 +26,21 @@
       <h1 id="dock-title">Your Dock</h1>
       <p>Drag icons to reorder them. Click the gap before an icon to add a small or large space.</p>
     </div>
-    <div class="dock-wrap"><ol class="dock" id="dock" aria-label="Projects in the Dock, in order"></ol></div>
+    <div class="dock-wrap"><ol class="dock" id="dock" aria-label="Apps in the Dock, in order"></ol></div>
   </div>
 </section>
 
 <main class="main">
   <div class="list-head">
-    <h2>Projects</h2>
-    <div class="filters" id="filters" role="group" aria-label="Show projects in a group"></div>
+    <h2>Your Mac Dock apps</h2>
+    <div class="filters" id="filters" role="group" aria-label="Show apps in a group"></div>
   </div>
-  <ol class="projects" id="projects" aria-label="Projects"></ol>
+  <div id="blocked"></div>
+  <ol class="projects" id="projects" aria-label="Your Mac Dock apps"></ol>
   <div class="empty" id="empty" hidden>
-    <h3>No projects yet</h3>
-    <p>Pick a project folder. Mac Dock works out how it starts, finds a free port and links its GitHub repository.</p>
-    <button type="button" class="primary" id="empty-add">Add your first project</button>
+    <h3>No apps yet</h3>
+    <p>Pick a folder of code. Mac Dock works out how it starts, finds a free port and links its GitHub repository.</p>
+    <button type="button" class="primary" id="empty-add">Add your first app</button>
   </div>
 </main>
 
@@ -48,11 +49,11 @@
 <aside class="drawer" id="drawer" aria-labelledby="drawer-title" hidden>
   <header class="drawer-head">
     <div class="drawer-icon" id="drawer-icon"></div>
-    <div><h2 id="drawer-title">Project</h2><p class="muted" id="drawer-sub"></p></div>
+    <div><h2 id="drawer-title">App</h2><p class="muted" id="drawer-sub"></p></div>
     <button type="button" class="icon-button" id="drawer-close" aria-label="Close">✕</button>
   </header>
   <div class="notes" id="drawer-notes" hidden></div>
-  <div class="tabs" role="tablist" aria-label="Project settings">
+  <div class="tabs" role="tablist" aria-label="App settings">
     <button type="button" role="tab" aria-selected="true" data-tab="general">General</button>
     <button type="button" role="tab" aria-selected="false" data-tab="workspace">Workspace</button>
     <button type="button" role="tab" aria-selected="false" data-tab="links">Links</button>
@@ -64,7 +65,7 @@
         <label>Name<input name="name" required maxlength="100" autocomplete="off"></label>
         <label>Id<input name="id" required pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" spellcheck="false"><small>Lowercase letters, digits and hyphens. Fixed once saved.</small></label>
       </div>
-      <label>Project folder
+      <label>Code folder
         <span class="with-button"><input name="checkout" required spellcheck="false" autocomplete="off"><button type="button" class="ghost" id="choose-checkout">Choose…</button></span>
       </label>
       <fieldset class="segmented" id="kind">
@@ -76,16 +77,16 @@
       </fieldset>
       <div data-kind="process">
         <div class="grid two">
-          <label>Script<input name="script" spellcheck="false" placeholder="server.js"><small>A Node script inside the project.</small></label>
+          <label>Script<input name="script" spellcheck="false" placeholder="server.js"><small>A Node script inside the code folder.</small></label>
           <label>Arguments<input name="args" spellcheck="false" placeholder="--verbose"><small>Passed to the script, separated by spaces.</small></label>
         </div>
-        <label>Environment<textarea name="env" rows="3" spellcheck="false" placeholder="HOST=127.0.0.1&#10;PORT=3000"></textarea><small>One KEY=value per line. Secrets are refused: let the project read its own .env file.</small></label>
+        <label>Environment<textarea name="env" rows="3" spellcheck="false" placeholder="HOST=127.0.0.1&#10;PORT=3000"></textarea><small>One KEY=value per line. Secrets are refused: let the app read its own .env file.</small></label>
         <label class="check"><input type="checkbox" name="allowNetwork"><span>Allow other devices on the network to reach it</span></label>
       </div>
       <div data-kind="compose">
         <div class="grid two">
           <label>Compose file<input name="composeFile" spellcheck="false" placeholder="compose.yml"></label>
-          <label>Services<input name="services" spellcheck="false" placeholder="web, db"><small>Leave empty for the whole project.</small></label>
+          <label>Services<input name="services" spellcheck="false" placeholder="web, db"><small>Leave empty for all of them.</small></label>
         </div>
         <label>HTTPS address to open instead<input name="open" spellcheck="false" placeholder="https://localhost:8443/"></label>
         <label class="check"><input type="checkbox" name="create"><span>Create the containers if none exist (never builds or pulls)</span></label>
@@ -116,7 +117,7 @@
     </section>
 
     <section data-panel="workspace" hidden>
-      <p class="muted">What a click opens, and where each window goes. A second click on a running project reopens only its page.</p>
+      <p class="muted">What a click opens, and where each window goes. A second click on a running app reopens only its page.</p>
       <div class="grid three">
         <label>Browser<select name="browser" id="browser"></select></label>
         <label>Profile<select name="profile" id="profile" disabled><option value="">Default profile</option></select></label>
@@ -132,7 +133,7 @@
       <ol class="items" id="items"></ol>
       <div class="add-items">
         <button type="button" class="ghost" data-add="page">+ Page</button>
-        <button type="button" class="ghost" data-add="terminal">+ Terminal at the project</button>
+        <button type="button" class="ghost" data-add="terminal">+ Terminal in the code folder</button>
         <button type="button" class="ghost" data-add="editor">+ Editor</button>
         <button type="button" class="ghost" data-add="app">+ App</button>
       </div>
@@ -174,7 +175,7 @@
     </section>
   </form>
   <footer class="drawer-foot">
-    <button type="button" class="danger-text" id="remove">Remove project</button>
+    <button type="button" class="danger-text" id="remove">Remove app</button>
     <span class="grow"></span>
     <button type="button" class="ghost" id="cancel">Cancel</button>
     <button type="button" class="primary" id="save">Save</button>
@@ -183,29 +184,69 @@
 
 <dialog id="add-dialog" aria-labelledby="add-title">
   <form method="dialog" class="dialog">
-    <h2 id="add-title">Add a project</h2>
-    <p class="muted">Choose the project's folder. Mac Dock reads it to suggest how it starts. Nothing is run.</p>
-    <label>Folder<span class="with-button"><input id="add-path" spellcheck="false" placeholder="~/code/my-project" autocomplete="off"><button type="button" class="ghost" id="add-choose">Choose…</button></span></label>
+    <h2 id="add-title">Add an app</h2>
+    <p class="muted">Choose the folder with the app's code. Mac Dock reads it to suggest how it starts. Nothing is run.</p>
+    <label>Folder<span class="with-button"><input id="add-path" spellcheck="false" placeholder="~/code/my-app" autocomplete="off"><button type="button" class="ghost" id="add-choose">Choose…</button></span></label>
     <p class="error" id="add-error" hidden></p>
     <footer><button value="cancel" class="ghost">Cancel</button><button type="button" class="primary" id="add-detect">Continue</button></footer>
+  </form>
+</dialog>
+
+<dialog id="setup-dialog" aria-labelledby="setup-title">
+  <form method="dialog" class="dialog wide setup">
+    <ol class="setup-steps" aria-label="Setup steps"><li data-step="1">Welcome</li><li data-step="2">Your code</li><li data-step="3">Pick apps</li><li data-step="4">Your Dock</li></ol>
+
+    <section data-step="1">
+      <img class="setup-hero" src="icon.png" alt="" width="96" height="96">
+      <h2 id="setup-title">Welcome to Mac Dock</h2>
+      <p>Mac Dock turns the code on your Mac into apps in your Dock. Click one and it starts, shows a loading page, and opens everything you work with: the app, its pull requests, a terminal, your editor.</p>
+      <p class="muted">Setup takes a minute: choose where your code lives, pick the apps you want, and put them in the Dock. Nothing runs until you click an app.</p>
+    </section>
+
+    <section data-step="2" hidden>
+      <h2>Where does your code live?</h2>
+      <p class="muted">Choose the folder that holds your repositories. Mac Dock only opens apps inside folders you allow, and never your whole home folder.</p>
+      <div class="folder-choices" id="setup-folders" role="radiogroup" aria-label="Code folder"></div>
+      <label>Another folder<span class="with-button"><input id="setup-folder" spellcheck="false" placeholder="~/code" autocomplete="off"><button type="button" class="ghost" id="setup-choose">Choose…</button></span></label>
+    </section>
+
+    <section data-step="3" hidden>
+      <h2>Pick your apps</h2>
+      <p class="muted" id="setup-scan-note">Looking at your folder…</p>
+      <div class="setup-bulk"><button type="button" class="chip" id="setup-all">Select all</button><button type="button" class="chip" id="setup-none">Select none</button></div>
+      <ul class="setup-list" id="setup-list"></ul>
+    </section>
+
+    <section data-step="4" hidden>
+      <h2>Put them in your Dock</h2>
+      <p id="setup-summary"></p>
+      <label class="check"><input type="checkbox" id="setup-app" checked><span>Also add Mac Dock to the Dock, to come back to these settings</span></label>
+      <p class="muted">The first time an app moves its windows into place, macOS asks you to allow Mac Dock Helper under Privacy &amp; Security &gt; Accessibility. Everything still opens if you don't.</p>
+    </section>
+
+    <p class="error" id="setup-error" hidden></p>
+    <footer><button type="button" class="link" id="setup-skip">Skip setup</button><span class="spacer"></span><button type="button" class="ghost" id="setup-back" hidden>Back</button><button type="button" class="primary" id="setup-next">Get started</button></footer>
   </form>
 </dialog>
 
 <dialog id="settings-dialog" aria-labelledby="settings-title">
   <form method="dialog" class="dialog wide">
     <h2 id="settings-title">Settings</h2>
-    <h3>Project folders</h3>
-    <p class="muted">Projects must live inside one of these folders. Your whole home folder cannot be listed.</p>
+    <h3>Code folders</h3>
+    <p class="muted">Apps must live inside one of these folders. Your whole home folder cannot be listed.</p>
     <ul class="roots" id="roots"></ul>
     <button type="button" class="ghost" id="add-root">Add folder…</button>
     <h3>Groups in the Dock</h3>
-    <p class="muted">Pin only some groups, for example work on weekdays. Projects without a group are always pinned.</p>
+    <p class="muted">Pin only some groups, for example work on weekdays. Apps without a group are always pinned.</p>
     <div class="group-choice" id="group-choice"></div>
     <h3>Starting</h3>
     <label class="check"><input type="checkbox" id="loading-page"><span>Show a loading page while a service starts</span></label>
     <h3>Mac Dock app</h3>
     <p class="muted">Add a Mac Dock icon to your Dock that opens this control panel.</p>
     <button type="button" class="ghost" id="install-app">Add Mac Dock to the Dock</button>
+    <h3>Setup</h3>
+    <p class="muted">Go through first-run setup again, for example to add every app from a new folder.</p>
+    <button type="button" class="ghost" id="rerun-setup">Run setup again</button>
     <p class="error" id="settings-error" hidden></p>
     <footer><button value="cancel" class="ghost">Close</button><button type="button" class="primary" id="settings-save">Save settings</button></footer>
   </form>

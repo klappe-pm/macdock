@@ -130,7 +130,8 @@ test('remove takes a project out of the configuration and the Dock, and rename s
   assert.deepEqual(uninstalled.permissionsReset, ['local.mac-osx-dock-helper']);
   assert.deepEqual(resets, [['local.mac-osx-dock.one', true], ['local.mac-osx-dock-helper', true]]);
   assert.equal(fs.existsSync(path.join(apps, 'Mac Dock Helper.app')), false);
-  assert.deepEqual(registered.map(([name, on]) => [on ? name : name.replace(/-\d+(-\d+)?\.app$/, ''), on]), [['First.app', true], ['one', false], ['Mac Dock Helper.app', true], ['helper', false]]);
+  assert.deepEqual(registered, [['First.app', true], ['Mac Dock Helper.app', true]]);
+  assert.ok(fs.readdirSync(path.join(f.root, 'local/backups')).every(name => /^[a-z0-9-]+-\d+(-\d+)?\.app\.zip$/.test(name)));
 });
 
 test('a color given to an option is not mistaken for a pasted shell comment', async t => {
@@ -318,4 +319,59 @@ test('the control panel needs its session cookie, its own address and a same-ori
   assert.equal(readConfig(f.root).config.applications.find(app => app.id === 'one').name, 'Renamed');
   const refused = await request('/api/projects', { method: 'POST', body: JSON.stringify({ original: 'one', entry: { ...f.app('one'), launch: { kind: 'url', url: 'http://example.com/' } } }), headers: { cookie, 'content-type': 'application/json', origin: base, 'x-macdock': '1' } });
   assert.equal(refused.status, 400); assert.match(JSON.parse(refused.text).error, /https/);
+});
+
+test('a full uninstall takes the Mac Dock app off the Dock and closes a running control panel', async t => {
+  const f = fixture(t), apps = path.join(f.parent, 'Apps'), killed = [];
+  const tile = id => ({ 'tile-data': { 'bundle-identifier': id } });
+  const kept = dockTiles([tile('com.apple.Safari'), tile('local.mac-osx-dock-settings'), tile('local.mac-osx-dock.gone')], [], '/Apps', { removeOrphans: true });
+  assert.deepEqual(kept.map(item => item['tile-data']['bundle-identifier']), ['com.apple.Safari']);
+  // apply leaves the Mac Dock tile where it is.
+  assert.equal(dockTiles([tile('local.mac-osx-dock-settings')], [], '/Apps').length, 1);
+  fs.mkdirSync(path.join(f.root, 'local'), { recursive: true });
+  fs.writeFileSync(path.join(f.root, 'local/ui.json'), JSON.stringify({ pid: 4242, port: 1, token: 'x' }));
+  const options = { root: f.root, applicationsDir: apps, platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [], updateDock: () => true, kill: (pid, signal) => killed.push([pid, signal]),
+    run: (command, args) => command === '/bin/ps' ? '/opt/homebrew/bin/node /x/scripts/dock.mjs ui --open\n' : fs.readFileSync(args.at(-1), 'utf8') };
+  const result = await main(['uninstall'], options);
+  assert.equal(result.panelClosed, true); assert.deepEqual(killed, [[4242, 'SIGTERM']]);
+  assert.equal(fs.existsSync(path.join(f.root, 'local/ui.json')), false);
+  // A recorded process that is not the panel is never signalled.
+  fs.writeFileSync(path.join(f.root, 'local/ui.json'), JSON.stringify({ pid: 4243 }));
+  await main(['uninstall'], { ...options, run: (command, args) => command === '/bin/ps' ? '/usr/bin/vim notes\n' : fs.readFileSync(args.at(-1), 'utf8') });
+  assert.deepEqual(killed, [[4242, 'SIGTERM']]);
+});
+
+test('first-run setup allows a code folder once, finds the apps in it, and remembers that it ran', async t => {
+  const f = fixture(t), code = fs.mkdtempSync(path.join(os.tmpdir(), 'dock-code-'));
+  t.after(() => fs.rmSync(code, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(code, 'api')); fs.writeFileSync(path.join(code, 'api/server.js'), '');
+  fs.mkdirSync(path.join(code, 'site')); fs.writeFileSync(path.join(code, 'site/index.html'), '');
+  fs.mkdirSync(path.join(code, 'notes')); fs.mkdirSync(path.join(code, '.hidden'));
+  f.config.applications.push(f.app('outside', { checkout: path.join(code, 'api') })); f.write();
+  const ui = await createUiServer(f.root, { run: () => { throw new Error('no native commands'); }, readDock: () => ({ 'persistent-apps': [] }), inUse: () => false, applications: { browsers: [], terminals: [], editors: [], apps: [] }, cli: { main, editProject, addProject, reorder, setSettings, renameProject } });
+  t.after(() => ui.server.close());
+  const base = `http://127.0.0.1:${ui.port}`;
+  const request = (pathname, { method = 'GET', body } = {}) => new Promise(resolve => {
+    const call = http.request(base + pathname, { method, headers: { host: `127.0.0.1:${ui.port}`, cookie: `macdock=${ui.token}`, origin: base, 'x-macdock': '1', 'content-type': 'application/json' } }, response => { let text = ''; response.on('data', chunk => { text += chunk; }); response.on('end', () => resolve({ status: response.statusCode, json: JSON.parse(text || '{}') })); });
+    call.end(body === undefined ? undefined : JSON.stringify(body));
+  });
+  const login = await new Promise(resolve => http.get(`${base}/?t=${ui.token}`, { headers: { host: `127.0.0.1:${ui.port}` } }, resolve));
+  const cookie = login.headers['set-cookie'][0].split(';')[0];
+  assert.match(cookie, /=/);
+  let state = (await request('/api/state')).json;
+  assert.equal(state.setupDone, false);
+  const real = fs.realpathSync.native(code);
+  assert.deepEqual(state.blockedFolders.map(item => [item.folder, item.names]), [[real, ['OUTSIDE']]]);
+  assert.equal(state.projects.find(project => project.entry.id === 'outside').blockedFolder, real);
+  assert.equal(state.suggestedFolders[0], real);
+  assert.deepEqual((await request('/api/allow-folder', { method: 'POST', body: { folder: code } })).json, { allowed: true, added: true });
+  assert.deepEqual((await request('/api/allow-folder', { method: 'POST', body: { folder: path.join(code, 'api') } })).json, { allowed: true, added: false });
+  state = (await request('/api/state')).json;
+  assert.deepEqual(state.blockedFolders, []);
+  const { found } = (await request(`/api/scan?folder=${encodeURIComponent(code)}`)).json;
+  assert.deepEqual(found.map(item => [item.name, Boolean(item.added), Boolean(item.recognized)]), [['api', true, false], ['notes', false, false], ['site', false, true]]);
+  assert.equal(found[2].entry.launch.kind, 'file');
+  assert.equal((await request('/api/scan?folder=%2Fno%2Fsuch')).status, 400);
+  assert.equal((await request('/api/setup-done', { method: 'POST', body: {} })).status, 200);
+  assert.equal((await request('/api/state')).json.setupDone, true);
 });
