@@ -12,15 +12,15 @@ cd macdock
 npm test
 ```
 
-The tests replace every system command with a fake, so they never touch your Dock, your Applications folder or Docker.
+The tests replace every system command with a fake, so they never touch your Dock, your Applications folder, Docker or macOS privacy settings. The one exception is `ditto`, which backup tests use on temporary folders.
 
 Know which commands change your machine before you run them by hand:
 
 - `plan`, `status`, `doctor`, `detect`, `ports`, `icons` and `logs` only read. `icons` and `icon` may download from unpkg.com.
 - `init`, `add`, `set`, `order`, `spacer`, `group` and `groups` only write `config/projects.json`. `icon` also writes `assets/<id>/`.
-- `apply` builds apps, the helper and login items, and updates the Dock. `uninstall` and `remove` take them away. `rename` sets an app aside and applies.
+- `apply` builds apps, the helper and login items, refreshes an installed Mac Dock app, and updates the Dock. `uninstall` and `remove` take them away and reset their macOS privacy permissions. `rename` sets an app aside and applies.
 - `open`, `start`, `restart` and `stop` start or stop a project's service. `open` also opens its workspace.
-- `ui` starts the control panel on 127.0.0.1, which can do all of the above. `ui --install` builds the Mac Dock app and pins it.
+- `ui` starts the control panel on 127.0.0.1, which can do all of the above, and creates `config/projects.json` from the example if it is missing. `ui --install` builds the Mac Dock app and pins it. First-run setup shows until `local/setup-done` exists; delete that file to see it again.
 
 The tests start the loading page and the control panel on 127.0.0.1 with random ports, and use a temporary folder in place of your home folder for login items.
 

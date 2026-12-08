@@ -375,3 +375,24 @@ test('first-run setup allows a code folder once, finds the apps in it, and remem
   assert.equal((await request('/api/setup-done', { method: 'POST', body: {} })).status, 200);
   assert.equal((await request('/api/state')).json.setupDone, true);
 });
+
+test('the control panel starts from the example configuration, apply refreshes an installed Mac Dock app, and purge forgets setup', async t => {
+  const f = fixture(t), apps = path.join(f.parent, 'Apps'), refreshed = [];
+  fs.copyFileSync(path.join(f.root, 'config/projects.json'), path.join(f.root, 'config/projects.example.json'));
+  fs.rmSync(path.join(f.root, 'config/projects.json'));
+  const panel = await main(['ui', '--no-open'], { root: f.root, run: () => { throw new Error('no native commands'); }, readDock: () => ({ 'persistent-apps': [] }), applications: { browsers: [], terminals: [], editors: [], apps: [] } });
+  t.after(() => panel.server.close());
+  assert.ok(fs.existsSync(path.join(f.root, 'config/projects.json')));
+  fs.chmodSync(path.join(f.root, 'config/projects.json'), 0o600);
+  const options = { root: f.root, applicationsDir: apps, platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [], updateDock: () => false, installApp: app => path.join(apps, app.name + '.app'),
+    installSettingsApp: (...args) => { refreshed.push(args[1]); return { bundle: path.join(apps, 'Mac Dock.app') }; }, run: (_command, args) => fs.readFileSync(args.at(-1), 'utf8') };
+  main(['apply'], options);
+  assert.deepEqual(refreshed, []);
+  fs.mkdirSync(path.join(apps, 'Mac Dock.app/Contents'), { recursive: true });
+  fs.writeFileSync(path.join(apps, 'Mac Dock.app/Contents/Info.plist'), JSON.stringify({ CFBundleIdentifier: 'local.mac-osx-dock-settings' }));
+  main(['apply'], options);
+  assert.deepEqual(refreshed, [apps]);
+  fs.mkdirSync(path.join(f.root, 'local'), { recursive: true }); fs.writeFileSync(path.join(f.root, 'local/setup-done'), 'x');
+  await main(['uninstall', '--purge'], { ...options, resetPermissions: () => {}, registerApp: () => {} });
+  assert.equal(fs.existsSync(path.join(f.root, 'local/setup-done')), false);
+});

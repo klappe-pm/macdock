@@ -13,9 +13,9 @@ const USAGE = `Usage: macdock <command>   (or: node scripts/dock.mjs <command>)
 
 Set up
   init                       create config/projects.json from the example
-  ui [--open] [--install]    open the control panel in your browser; --install adds a Mac Dock app
+  ui [--no-open] [--install] open the control panel and first-run setup; --install adds a Mac Dock app
   detect PATH                suggest an entry for a project folder, without saving it
-  add --from PATH [--id ID] [--name NAME]
+  add --from PATH [--id ID] [--name NAME] [--group NAME] [--icon PATH] [--github ...] [--no-dock]
   add --id ID --name NAME --checkout PATH (--script FILE --port N | --file FILE | --compose FILE --port N | --url URL)
       [--route /] [--icon PATH] [--group NAME] [--github OWNER/REPO] [--vercel TEAM/PROJECT] [--supabase REF] [--no-dock]
   remove --project ID [--stop]           take a project out of the configuration and the Dock
@@ -40,7 +40,7 @@ Run
   ports                      list the ports projects use, and the next free one
   logs [ID] [--lines N]      show a project's service log, or launcher activity
   doctor                     check this machine and every project, in plain words
-  uninstall [--project ID] [--stop] [--purge]
+  uninstall [--project ID] [--stop] [--purge]   remove apps, Dock icons and permissions (npm run uninstall)
 
 Add --json to any command for machine-readable output.`;
 
@@ -279,6 +279,9 @@ export function main(args = process.argv.slice(2), options = {}) {
       const pinned = pinApp(settings.applicationsDir, SETTINGS_NAME, SETTINGS_ID, options);
       return { installed: built.bundle, pinned };
     }
+    // The control panel is the way in for people who would rather not use a terminal, so it starts from
+    // the example configuration when there is none yet, as init would. First-run setup takes it from there.
+    if (!fs.existsSync(manifestFile)) fs.copyFileSync(path.join(root, 'config/projects.example.json'), manifestFile, fs.constants.COPYFILE_EXCL);
     return import('./ui.mjs').then(({ startUi }) => startUi(root, { open: !flags['no-open'], ...options, cli: { main, editProject, addProject, reorder, setSettings, renameProject } }));
   }
 
@@ -419,7 +422,7 @@ export function main(args = process.argv.slice(2), options = {}) {
         result.project = flags.project;
       }
       if (flags.purge) {
-        result.purged = ['backups', 'logs', 'locks', 'run', 'place', 'cache'].map(name => path.join(local, name)).filter(folder => fs.lstatSync(folder, { throwIfNoEntry: false }));
+        result.purged = ['backups', 'logs', 'locks', 'run', 'place', 'cache', 'setup-done'].map(name => path.join(local, name)).filter(folder => fs.lstatSync(folder, { throwIfNoEntry: false }));
         for (const folder of result.purged) fs.rmSync(folder, { recursive: true, force: true });
       }
       return result;
@@ -438,6 +441,9 @@ export function main(args = process.argv.slice(2), options = {}) {
     const result = { applications: summarize(current.applications), installed };
     // The helper is built only when a project places its windows.
     if (enabled.some(hasPlacement)) result.helper = (options.installHelper ?? installHelper)(root, applicationsDir, scripts, current.settings.node, options.run).bundle;
+    // A Mac Dock app that is already installed is refreshed too, so it picks up a new icon or Node path.
+    // Its fingerprint makes this a no-op when nothing changed.
+    if (owned(path.join(applicationsDir, SETTINGS_NAME + '.app')) === SETTINGS_ID) (options.installSettingsApp ?? installSettingsApp)(root, applicationsDir, scripts, current.settings.node, options.run);
     result.dockChanged = (options.updateDock ?? updateDock)(current.applications, applicationsDir, options.run);
     const items = loginItems(current.applications, applicationsDir);
     if (items.length) result.loginItems = items;

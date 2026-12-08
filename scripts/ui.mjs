@@ -273,5 +273,5 @@ export async function startUi(root, options = {}) {
   process.once('exit', forget);
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => { forget(); process.exit(0); });
   if (options.open !== false) execute('/usr/bin/open', [started.url]);
-  return { url: started.url, server: true };
+  return { url: started.url, server: started.server };
 }

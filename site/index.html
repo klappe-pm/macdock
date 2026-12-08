@@ -109,9 +109,13 @@
 <section id="panel" class="band tinted">
   <div class="wrap">
     <h2>Rather click than type? There is a control panel.</h2>
-    <p class="lede">Run <code>npm run ui</code> once, or click the Mac Dock icon it can add to your Dock. The panel opens in your browser, runs only on your Mac, and does everything the command line does.</p>
+    <p class="lede">Run <code>npm run ui</code>, or click the Mac Dock icon in your Dock. The panel opens in your browser, runs only on your Mac, and does everything the command line does. The first time, a short setup asks where your code lives, finds the apps in it, and puts the ones you tick in the Dock.</p>
     <figure class="shot">
-      <img src="assets/panel-main.jpg" alt="The control panel: a preview of the Dock with five project icons and a large space, and a list of projects with their state and Open and Start buttons." width="1366" height="683" loading="lazy">
+      <img src="assets/panel-setup.jpg" alt="First-run setup, step 3 of 4, Pick your apps: Api, Dashboard, Handbook, Notes and Storefront ticked, each with its kind, port and GitHub repository." width="1366" height="683" loading="lazy">
+      <figcaption><strong>First-run setup.</strong> Choose your code folder and Mac Dock lists what it can start: Next.js, Vite, Astro, Nuxt, Node servers, Compose projects and static sites, each with a free port and its GitHub repository.</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="assets/panel-main.jpg" alt="The control panel: a preview of the Dock with five app icons and a large space, and the list of your Mac Dock apps with their state and Open and Start buttons." width="1366" height="683" loading="lazy">
       <figcaption>Drag icons into order. Click the gap before an icon for a small or large space. Filter by group, start and stop services, and see at a glance what has not been applied yet.</figcaption>
     </figure>
     <div class="shots">
@@ -124,7 +128,7 @@
         <figcaption><strong>Icons from Lucide.</strong> Search 1,600 icons, choose colors, size and weight, and get a Dock icon shaped like every other Mac app.</figcaption>
       </figure>
     </div>
-    <p class="lede">Adding a project is choosing its folder. Mac Dock recognizes Next.js, Vite, Astro, Nuxt, Node servers, Compose projects and static sites, picks a free port, and links the GitHub repository and Supabase project it finds. Window positions need one permission, given once to a small helper app. macOS does not let apps pick a desktop Space, so positions apply to a display.</p>
+    <p class="lede">Adding another app later is choosing its folder. Window positions need one permission, given once to a small helper app. macOS does not let apps pick a desktop Space, so positions apply to a display.</p>
   </div>
 </section>
 
@@ -379,18 +383,15 @@ macdock apply</code></pre>
     <div>
       <h2>Install</h2>
       <p>You need a Mac and Node.js 22.13 or newer. There is nothing to build and no packages to download. Docker Desktop is only needed for Compose launchers.</p>
-      <p><code>npm run apply</code> puts two example apps in your Dock. Click <strong>Hello Server</strong> to see one work. The app stays open while the service runs. Choose Quit from the icon's menu to stop it.</p>
-      <p>To use your own projects, run <code>npm run ui</code> and choose <strong>Add project</strong>, or list the folder that holds them under <code>settings.projectRoots</code> and run <code>macdock add --from</code>. Only folders you list can hold projects. Your whole home folder, and any folder that contains it, is refused.</p>
-      <p>Changed your mind? <code>macdock uninstall --stop</code> stops the services and removes the apps, their Dock tiles and spaces, and any login items.</p>
+      <p><code>npm run ui</code> opens the control panel and its setup: choose your code folder, tick the apps you want, and they are in your Dock. Click one to start it. A service app stays open while the service runs; choose Quit from its menu to stop it.</p>
+      <p>Prefer the terminal? <code>npm run init</code> and <code>npm run apply</code> put two example apps in your Dock instead. For your own projects, list the folder that holds them under <code>settings.projectRoots</code> and run <code>macdock add --from</code>. Only folders you allow can hold apps. Your whole home folder, and any folder that contains it, is refused.</p>
+      <p>Changed your mind? <code>npm run uninstall</code> stops the services, removes the apps, their Dock icons and spaces and any login items, and clears every permission macOS gave them.</p>
     </div>
     <div>
 <pre class="code" id="install-code"><code>git clone https://github.com/klappe-pm/macdock.git
 cd macdock
-npm run init
-npm run plan
-npm run apply
 npm run ui</code></pre>
-      <p class="note"><code>init</code> creates your configuration from the example. <code>plan</code> checks it and changes nothing. <code>apply</code> builds the apps and pins them to the Dock. <code>ui</code> opens the control panel.</p>
+      <p class="note">That is all: the control panel creates your configuration and walks you through the rest. Nothing is built and no packages are downloaded.</p>
       <p class="actions"><a class="button dark" href="https://github.com/klappe-pm/macdock#readme">Read the Full Guide</a></p>
     </div>
   </div>
@@ -409,7 +410,7 @@ npm run ui</code></pre>
       <div><dt>Only local pages open</dt><dd>Launchers open addresses on your own machine, and only when the port belongs to the project. Workspace pages must be HTTPS, and no workspace item runs a command.</dd></div>
       <div><dt>A panel only you can use</dt><dd>The control panel listens on 127.0.0.1, needs a session cookie from a one-time address, refuses other host names and other sites, and stops when idle.</dd></div>
       <div><dt>Stops only what it started</dt><dd>Quit and <code>stop</code> signal only processes running inside the project folder, or stop the project's own containers.</dd></div>
-      <div><dt>Nothing is overwritten</dt><dd>Apps this tool did not build are never replaced. Replaced and uninstalled bundles are kept as backups.</dd></div>
+      <div><dt>Nothing is overwritten, nothing lingers</dt><dd>Apps this tool did not build are never replaced. Replaced and uninstalled apps are kept as zip archives, and uninstalling clears every permission macOS gave them.</dd></div>
       <div><dt>No dependencies, private logs</dt><dd>Node's standard library and tools that ship with macOS. Logs stay in files only you can read and are rotated at 5 MB.</dd></div>
     </dl>
   </div>
