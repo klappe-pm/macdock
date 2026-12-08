@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c2236"/><stop offset="1" stop-color="#1d5a80"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a8ad6"/><stop offset="1" stop-color="#0a4f7e"/></linearGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#eaf4fb"/><stop offset="0.5" stop-color="#cfe2f0"/><stop offset="1" stop-color="#b9d3e6"/></linearGradient>
+    <linearGradient id="plank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2c79c"/><stop offset="1" stop-color="#c9a473"/></linearGradient>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
+    <circle cx="760" cy="250" r="54" fill="#ffb347" opacity="0.9"/>
+    <rect x="100" y="600" width="824" height="324" fill="url(#sea)"/>
+    <path d="M100 640q30-14 60 0t60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0" fill="none" stroke="#8fd3ff" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+
+    <!-- cabin and windshield behind the bow -->
+    <path d="M412 340l26-92h148l26 92z" fill="#eaf4fb"/>
+    <path d="M440 330l18-64h108l18 64z" fill="#8fd3ff"/>
+    <path d="M512 266v64" stroke="#eaf4fb" stroke-width="8"/>
+
+    <!-- bow rail -->
+    <path d="M330 372l14-74h336l14 74" fill="none" stroke="#eaf4fb" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M512 298v40" stroke="#eaf4fb" stroke-width="10" stroke-linecap="round"/>
+
+    <!-- hull, seen head on -->
+    <path d="M298 380Q400 352 512 334Q624 352 726 380Q708 560 600 668Q556 712 512 724Q468 712 424 668Q316 560 298 380z" fill="url(#hull)"/>
+    <path d="M304 412Q404 386 512 370Q620 386 720 412" fill="none" stroke="#ffb347" stroke-width="18" stroke-linecap="round"/>
+    <path d="M512 336V720" stroke="#9fbcd2" stroke-width="6" opacity="0.7"/>
+    <circle cx="512" cy="456" r="15" fill="none" stroke="#14324a" stroke-width="7"/>
+    <path d="M512 470v52M488 504q24 30 48 0" fill="none" stroke="#14324a" stroke-width="7" stroke-linecap="round"/>
+
+    <!-- water against the hull -->
+    <path d="M100 668q40-20 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0V924H100z" fill="url(#sea)"/>
+    <path d="M380 690q44 18 88 0t88 0 88 0" fill="none" stroke="#eaf4fb" stroke-width="8" stroke-linecap="round" opacity="0.8"/>
+
+    <!-- pilings and mooring lines -->
+    <rect x="168" y="430" width="58" height="400" rx="12" fill="#b08a5a"/>
+    <rect x="160" y="420" width="74" height="26" rx="13" fill="#d8b98a"/>
+    <rect x="798" y="430" width="58" height="400" rx="12" fill="#b08a5a"/>
+    <rect x="790" y="420" width="74" height="26" rx="13" fill="#d8b98a"/>
+    <path d="M220 470q90 40 160-60" fill="none" stroke="#f3dcc0" stroke-width="9" stroke-linecap="round"/>
+    <path d="M804 470q-90 40-160-60" fill="none" stroke="#f3dcc0" stroke-width="9" stroke-linecap="round"/>
+
+    <!-- the dock in the foreground -->
+    <rect x="100" y="770" width="824" height="30" fill="#8a6a42"/>
+    <rect x="100" y="800" width="824" height="124" fill="url(#plank)"/>
+    <path d="M100 842H924M100 884H924" stroke="#b08a5a" stroke-width="5"/>
+    <path d="M300 800v42M620 800v42M460 842v42M780 842v42M220 884v40M540 884v40M860 884v40" stroke="#b08a5a" stroke-width="5"/>
+  </g>
+</svg>
