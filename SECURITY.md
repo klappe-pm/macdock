@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Please report a suspected vulnerability privately through GitHub: open the repository's **Security** tab and choose **Report a vulnerability**. Do not open a public issue for it. Include the macOS version, the Node.js version, the relevant part of your manifest with anything private removed, and the steps that show the problem.
+Please report a suspected vulnerability privately through GitHub security advisories: open the repository's **Security** tab and choose **Report a vulnerability**, or go to <https://github.com/klappe-pm/macdock/security/advisories/new>. Do not open a public issue for it. Include the macOS version, the Node.js version, the relevant part of your manifest with anything private removed, and the steps that show the problem.
 
 Only the latest commit on `main` is supported.
 
