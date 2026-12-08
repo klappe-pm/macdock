@@ -23,7 +23,6 @@
   <div class="wrap">
     <a class="brand" href="#top"><img src="assets/logo-wide.svg" alt="" width="215" height="52">Mac Dock</a>
     <a class="toplink" href="#how">How It Works</a>
-    <a class="toplink" href="#looks">What It Looks Like</a>
     <a class="toplink" href="#examples">Examples</a>
     <a class="toplink" href="#install">Install</a>
     <a class="button small" href="https://github.com/klappe-pm/macdock">GitHub</a>
@@ -101,143 +100,29 @@
   </div>
 </section>
 
-<section id="looks" class="band tinted">
-  <div class="wrap">
-    <h2>What it looks like</h2>
-    <p class="lede">Illustrations of what you will actually see: the apps in Finder, the terminal while you set up and check on things, and the alert when something is in the way.</p>
-
-    <div class="gallery">
-      <figure class="shot wide">
-        <div class="finder">
-          <div class="window-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="finder-title">Projects</span></div>
-          <div class="finder-body">
-            <div class="finder-item"><img src="assets/hello-server.png" alt="" width="72" height="72"><span>Hello Server</span></div>
-            <div class="finder-item"><img src="assets/hello-page.png" alt="" width="72" height="72"><span>Hello Page</span></div>
-            <div class="finder-item"><img src="assets/hello-compose.png" alt="" width="72" height="72"><span>Hello Compose</span></div>
-          </div>
-          <div class="finder-path">~/Applications/Projects</div>
-        </div>
-        <figcaption>Each project is a real app bundle, signed for local use. It shows up in Finder, Spotlight and the Dock.</figcaption>
-      </figure>
-
-      <figure class="shot">
-        <div class="terminal" role="img" aria-label="Terminal showing the add command and the project entry it saved">
-<pre><span class="prompt">$</span> node scripts/dock.mjs add --id storefront --name Storefront \
-    --checkout ~/code/storefront --script server.js --port 5173
-{
-  "added": {
-    "id": "storefront",
-    "name": "Storefront",
-    "enabled": true,
-    "dock": true,
-    "checkout": "~/code/storefront",
-    "icon": "resources/default.icns",
-    "launch": {
-      "kind": "process",
-      "command": "node",
-      "args": [
-        "server.js"
-      ],
-      "port": 5173,
-      "route": "/",
-      "env": {
-        "HOST": "127.0.0.1",
-        "PORT": "5173"
-      }
-    }
-  },
-  "next": "node scripts/dock.mjs apply"
-}</pre>
-        </div>
-        <figcaption><code>add</code> checks a new project, saves it to your configuration and tells you the next step. <code>apply</code> then builds the app and pins it to the Dock.</figcaption>
-      </figure>
-
-      <figure class="shot">
-        <div class="terminal" role="img" aria-label="Terminal showing doctor output: a list of checks marked ok or FIX, ending with Some items need attention">
-<pre><span class="prompt">$</span> node scripts/dock.mjs doctor
-<span class="ok">ok  </span> Node.js 26.14.0
-<span class="ok">ok  </span> Running on macOS
-<span class="ok">ok  </span> Found /usr/bin/osacompile
-<span class="ok">ok  </span> Found /usr/bin/plutil
-<span class="ok">ok  </span> Found /usr/bin/codesign
-<span class="ok">ok  </span> Found /usr/bin/defaults
-<span class="ok">ok  </span> Found /usr/sbin/lsof
-<span class="ok">ok  </span> Launchers will use /opt/homebrew/bin/node
-<span class="ok">ok  </span> Projects may live in: ~/macdock
-<span class="fix">FIX </span> Project hello-server (stopped): not installed yet; run apply
-<span class="fix">FIX </span> Project hello-page: not installed yet; run apply
-<span class="ok">ok  </span> Project hello-compose (stopped)
-<span class="ok">ok  </span> No stale locks
-
-Some items need attention.</pre>
-        </div>
-        <figcaption><code>doctor</code> checks your machine and every project in plain words. Here it ran before <code>apply</code>, so it says what to do next.</figcaption>
-      </figure>
-
-      <figure class="shot">
-        <div class="terminal" role="img" aria-label="Terminal showing status output for Hello Server: installed, pinned, attached and running on port 4810">
-<pre><span class="prompt">$</span> node scripts/dock.mjs status
-{
-  "applications": [
-    {
-      "id": "hello-server",
-      "name": "Hello Server",
-      "kind": "process",
-      "enabled": true,
-      "dock": true,
-      "checkout": "~/macdock/examples/hello-server",
-      "icon": "~/macdock/examples/hello-server/icon.icns",
-      "iconExists": true,
-      "bundle": "~/Applications/Projects/Hello Server.app",
-      "installed": true,
-      "pinned": true,
-      "dockTiles": 1,
-      "port": 4810,
-      "lifecycle": "attached",
-      "service": "running"
-    }
-  ]
-}</pre>
-        </div>
-        <figcaption><code>status</code> shows what is installed, pinned and running. This is its answer for one project after a click. It lists every project the same way.</figcaption>
-      </figure>
-
-      <figure class="shot">
-        <div class="alert-scene">
-          <div class="alert" role="img" aria-label="macOS alert: Unable to open project. Port 4810 belongs to another application. Buttons: Show Log and OK.">
-            <span class="alert-icon" aria-hidden="true">!</span>
-            <strong>Unable to open project</strong>
-            <span>Port 4810 belongs to another application</span>
-            <span class="alert-buttons"><span class="alert-button plain">Show Log</span><span class="alert-button">OK</span></span>
-          </div>
-        </div>
-        <figcaption>If another program is on your project's port, the launcher says so. It never opens the wrong page. Show Log opens the project's log.</figcaption>
-      </figure>
-
-      <figure class="shot wide">
-        <div class="terminal short" role="img" aria-label="Terminal showing launcher activity as JSON lines, then the service log for Hello Server">
-<pre><span class="prompt">$</span> node scripts/dock.mjs logs
-{"time":"2026-03-02T09:14:07.412Z","project":"hello-server","event":"installed","bundle":"~/Applications/Projects/Hello Server.app"}
-{"time":"2026-03-02T09:14:07.655Z","project":"hello-page","event":"installed","bundle":"~/Applications/Projects/Hello Page.app"}
-{"time":"2026-03-02T09:15:31.108Z","project":"hello-server","event":"started","pid":48213}
-{"time":"2026-03-02T09:15:31.530Z","project":"hello-server","event":"opened","target":"http://127.0.0.1:4810/"}
-{"time":"2026-03-02T09:22:48.276Z","project":"hello-server","event":"reused"}
-{"time":"2026-03-02T09:22:48.341Z","project":"hello-server","event":"opened","target":"http://127.0.0.1:4810/"}
-{"time":"2026-03-02T09:40:02.917Z","project":"hello-server","event":"stopped","processes":2}
-<span class="prompt">$</span> node scripts/dock.mjs logs hello-server
---- 2026-03-02T09:15:31.097Z starting Hello Server
-Hello Server listening on http://127.0.0.1:4810/</pre>
-        </div>
-        <figcaption><code>logs</code> shows what the launchers did: installed, started, reused, opened, failed, stopped. Add a project id to read that service's own output, with colors and control characters removed. Logs stay on your Mac and only you can read them.</figcaption>
-      </figure>
-    </div>
-  </div>
-</section>
-
-<section id="examples" class="band">
+<section id="examples" class="band tinted">
   <div class="wrap">
     <h2>Examples</h2>
     <p class="lede">The quick way to add a project is the <code>add</code> command. It writes the entry for you and checks it first. Give <code>--checkout</code> an absolute path or one that starts with <code>~/</code>: a relative path starts from the Mac Dock checkout, not from the folder your shell is in.</p>
+
+<figure class="runit" id="runit">
+      <div class="terminal short"><pre id="runit-term"><span class="prompt">$</span> node scripts/dock.mjs add --id storefront --name Storefront \
+    --checkout ~/code/storefront --script server.js --port 5173 \
+    --icon assets/storefront/icon.icns
+<span class="prompt">$</span> npm run apply</pre></div>
+      <div class="runit-desk">
+        <div class="dock" aria-hidden="true">
+          <span class="tile filler"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#dfe6ee"/><path d="M14 24a4 4 0 0 1 4-4h10l4 5h14a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="#8aa0b6"/></svg></span>
+          <span class="divider"></span>
+          <span class="tile"><img src="assets/hello-server.png" alt="" width="64" height="64"></span>
+          <span class="tile"><img src="assets/hello-page.png" alt="" width="64" height="64"></span>
+          <span class="tile arriving"><img src="assets/storefront.png" alt="" width="64" height="64"></span>
+        </div>
+      </div>
+      <figcaption><button class="button dark small" type="button" id="runit-play">Run It</button> <span id="runit-caption" aria-live="polite">Two commands add a project and put it in the Dock. Press Run It to watch.</span></figcaption>
+    </figure>
+
+    <p class="lede">Every project gets its own icon. Pass <code>--icon</code> to <code>add</code>, or point <code>icon</code> at any <code>.icns</code> file inside the Mac Dock checkout. Have artwork but no <code>.icns</code>? Put a <code>source.svg</code> or <code>source.png</code> beside where the icon should go and run <code>node scripts/render-icons.mjs storefront</code> to build it. With no icon given, a bundled default is used.</p>
 
 <pre class="code quick"><code>node scripts/dock.mjs add --id storefront --name Storefront --checkout ~/code/storefront --script server.js --port 5173
 node scripts/dock.mjs add --id handbook --name Handbook --checkout ~/code/handbook --file dist/index.html --no-dock
@@ -459,7 +344,7 @@ npm run apply</code></pre>
   </div>
 </section>
 
-<section id="install" class="band tinted">
+<section id="install" class="band">
   <div class="wrap split">
     <div>
       <h2>Install</h2>
@@ -480,7 +365,7 @@ npm run doctor   # check that everything is healthy</code></pre>
   </div>
 </section>
 
-<section id="safety" class="band">
+<section id="safety" class="band tinted">
   <div class="wrap">
     <h2>Careful by design</h2>
     <p class="lede">The tool runs as you, needs no administrator rights and sends nothing anywhere.</p>

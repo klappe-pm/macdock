@@ -122,3 +122,27 @@ if (navigator.clipboard) {
     block.append(button);
   }
 }
+
+// Examples illustration: the two commands run, then the new app lands in the Dock.
+const runit = document.getElementById('runit');
+if (runit) {
+  const term = document.getElementById('runit-term'), caption = document.getElementById('runit-caption'), play = document.getElementById('runit-play');
+  const steps = [
+    ['$', ' node scripts/dock.mjs add --id storefront --name Storefront \\\n    --checkout ~/code/storefront --script server.js --port 5173 \\\n    --icon assets/storefront/icon.icns\n', 'Checking the project and saving it to your configuration.'],
+    ['', '{\n  "added": { "id": "storefront", "name": "Storefront", ... },\n  "next": "node scripts/dock.mjs apply"\n}\n', 'Saved. Nothing on your Mac has changed yet.'],
+    ['$', ' npm run apply\n', 'Building Storefront.app with its icon and signing it.'],
+    ['', '{\n  "applications": [ ... ],\n  "installed": [\n    "~/Applications/Projects/Storefront.app"\n  ],\n  "dockChanged": true\n}', 'Storefront is in the Dock. Click it to start the service and open it in your browser.'],
+  ];
+  let timers = [];
+  play.addEventListener('click', () => {
+    timers.forEach(clearTimeout); timers = [];
+    term.textContent = ''; runit.classList.remove('is-done');
+    steps.forEach(([prompt, text, note], index) => {
+      timers.push(setTimeout(() => {
+        if (prompt) { const mark = document.createElement('span'); mark.className = 'prompt'; mark.textContent = prompt; term.append(mark); }
+        term.append(text); caption.textContent = note;
+        if (index === steps.length - 1) { runit.classList.add('is-done'); play.textContent = 'Run It Again'; }
+      }, still ? 0 : index * 1100));
+    });
+  });
+}
