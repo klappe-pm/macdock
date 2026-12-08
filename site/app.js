@@ -128,10 +128,12 @@ const runit = document.getElementById('runit');
 if (runit) {
   const term = document.getElementById('runit-term'), caption = document.getElementById('runit-caption'), play = document.getElementById('runit-play');
   const steps = [
-    ['$', ' node scripts/dock.mjs add --id storefront --name Storefront \\\n    --checkout ~/code/storefront --script server.js --port 5173 \\\n    --icon assets/storefront/icon.icns\n', 'Checking the project and saving it to your configuration.'],
-    ['', '{\n  "added": { "id": "storefront", "name": "Storefront", ... },\n  "next": "node scripts/dock.mjs apply"\n}\n', 'Saved. Nothing on your Mac has changed yet.'],
-    ['$', ' npm run apply\n', 'Building Storefront.app with its icon and signing it.'],
-    ['', '{\n  "applications": [ ... ],\n  "installed": [\n    "~/Applications/Projects/Storefront.app"\n  ],\n  "dockChanged": true\n}', 'Storefront is in the Dock. Click it to start the service and open it in your browser.'],
+    ['$', ' macdock add --from ~/code/storefront\n', 'Reading the folder: how it starts, a free port, its GitHub repository.'],
+    ['', 'Added Storefront (storefront).\n\nNext: macdock apply\n', 'Saved. Nothing on your Mac has changed yet.'],
+    ['$', ' macdock icon --project storefront --lucide shopping-bag\n', 'Drawing a Dock icon from the Lucide shopping bag.'],
+    ['', 'Icon saved to assets/storefront/icon.icns.\n', 'The icon follows the macOS grid, so it sits in the Dock like any other app.'],
+    ['$', ' macdock apply\n', 'Building Storefront.app with its icon and signing it.'],
+    ['', 'Built 1 app. The Dock was updated.', 'Storefront is in the Dock. Click it to start the service, watch it load, and open your workspace.'],
   ];
   let timers = [];
   play.addEventListener('click', () => {

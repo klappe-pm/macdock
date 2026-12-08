@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mac Dock: your local projects, in the Dock</title>
-<meta name="description" content="Turn local development projects into macOS Dock apps. Click an icon: the project's service starts if it is not running, and your browser opens to it. Quit the app to stop the service.">
+<meta name="description" content="Turn local development projects into macOS Dock apps. Click an icon: the service starts, a loading page shows progress, and your workspace opens with each window where you want it. Set it up from a control panel or the command line.">
 <meta property="og:title" content="Mac Dock: your local projects, in the Dock">
-<meta property="og:description" content="Turn local development projects into macOS Dock apps that start their own service, open the browser, and stop the service when you quit.">
+<meta property="og:description" content="Turn local development projects into macOS Dock apps that start their own service, open a placed workspace, and stop the service when you quit.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://macdock.dev/">
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
@@ -27,6 +27,7 @@
   <div class="wrap">
     <a class="brand" href="#top"><img src="assets/logo-wide.svg" alt="" width="215" height="52">Mac Dock</a>
     <a class="toplink" href="#how">How It Works</a>
+    <a class="toplink" href="#panel">Control Panel</a>
     <a class="toplink" href="#examples">Examples</a>
     <a class="toplink" href="#install">Install</a>
     <a class="button small" href="https://github.com/klappe-pm/macdock">GitHub</a>
@@ -37,7 +38,7 @@
   <div class="hero" id="top">
     <div class="pitch">
       <h1>Your local projects, in the Dock.</h1>
-      <p>List your projects in one JSON file. Each becomes a Mac app with its own icon. Click to start the service and open it in your browser. Quit to stop it.</p>
+      <p>Each project becomes a Mac app with its own icon. Click to start the service, watch it load, and open your whole workspace: the app, its draft pull requests, a terminal in the repository, each window in its place. Quit to stop it.</p>
       <p class="actions">
         <a class="button" href="#install">Install It</a>
         <a class="button quiet" href="https://github.com/klappe-pm/macdock">View on GitHub</a>
@@ -91,29 +92,51 @@
     <div>
       <h2>One click replaces four steps.</h2>
       <p>Opening a local app usually means finding its folder, remembering the start command, waiting, then typing a port number. A launcher does all of that, and it is careful about it.</p>
-      <p>There are three kinds. A <strong>process</strong> launcher starts a Node service. A <strong>file</strong> launcher opens a static page. A <strong>compose</strong> launcher starts a Docker Compose project.</p>
+      <p>There are four kinds. A <strong>process</strong> launcher starts a Node service. A <strong>compose</strong> launcher starts a Docker Compose project. A <strong>file</strong> launcher opens a static page. A <strong>url</strong> launcher opens a web address.</p>
       <p>A service launcher behaves like any other Mac app: it is open while its service runs. If you would rather leave a service running in the background, set <code>"lifecycle": "detached"</code> and the app exits as soon as the page is open.</p>
     </div>
     <ol class="steps">
       <li><strong>It rereads your configuration.</strong> Change a port or an argument and the next click uses it. No reinstall.</li>
       <li><strong>It checks the port.</strong> If your project is already serving there, it is reused. If something unrelated holds the port, you get a message and nothing opens.</li>
       <li><strong>It starts the service in the background.</strong> The service gets only the environment variables you declared. If it listens beyond your own machine, it is stopped again and you are told, unless the project sets <code>"allowNetwork": true</code>.</li>
-      <li><strong>It waits, then opens your browser.</strong> The page opens once the service answers, within 90 seconds.</li>
+      <li><strong>It shows a loading page at once.</strong> The browser opens straight away with the service's progress, and turns into your app the moment it answers.</li>
+      <li><strong>It opens your workspace.</strong> Other pages, a terminal in the repository, your editor and apps like Docker open too, each in the half, third or corner of the screen you chose.</li>
       <li><strong>It stays in the Dock while the service runs.</strong> Click the icon again and the page reopens. Choose Quit and the service stops. If the service stops on its own, the app closes itself a short while later.</li>
     </ol>
   </div>
 </section>
 
-<section id="examples" class="band tinted">
+<section id="panel" class="band tinted">
+  <div class="wrap">
+    <h2>Rather click than type? There is a control panel.</h2>
+    <p class="lede">Run <code>npm run ui</code> once, or click the Mac Dock icon it can add to your Dock. The panel opens in your browser, runs only on your Mac, and does everything the command line does.</p>
+    <figure class="shot">
+      <img src="assets/panel-main.jpg" alt="The control panel: a preview of the Dock with five project icons and a large space, and a list of projects with their state and Open and Start buttons." width="1366" height="683" loading="lazy">
+      <figcaption>Drag icons into order. Click the gap before an icon for a small or large space. Filter by group, start and stop services, and see at a glance what has not been applied yet.</figcaption>
+    </figure>
+    <div class="shots">
+      <figure class="shot">
+        <img src="assets/panel-workspace.jpg" alt="The Workspace tab: Visual Studio Code on the left half, the project page top right, Ghostty bottom right, draft pull requests and Vercel deployments." width="1366" height="683" loading="lazy">
+        <figcaption><strong>Workspaces.</strong> Pick a browser and profile, then list what opens and where. GitHub, Vercel and Supabase pages are one click away once the project is linked.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/panel-icon.jpg" alt="The Icon tab: a teal shopping bag icon preview, color swatches, size and line weight sliders, and a grid of Lucide icons matching shopping." width="1366" height="683" loading="lazy">
+        <figcaption><strong>Icons from Lucide.</strong> Search 1,600 icons, choose colors, size and weight, and get a Dock icon shaped like every other Mac app.</figcaption>
+      </figure>
+    </div>
+    <p class="lede">Adding a project is choosing its folder. Mac Dock recognizes Next.js, Vite, Astro, Nuxt, Node servers, Compose projects and static sites, picks a free port, and links the GitHub repository and Supabase project it finds. Window positions need one permission, given once to a small helper app. macOS does not let apps pick a desktop Space, so positions apply to a display.</p>
+  </div>
+</section>
+
+<section id="examples" class="band">
   <div class="wrap">
     <h2>Examples</h2>
-    <p class="lede">The quick way to add a project is the <code>add</code> command. It writes the entry for you and checks it first. Give <code>--checkout</code> an absolute path or one that starts with <code>~/</code>: a relative path starts from the Mac Dock checkout, not from the folder your shell is in.</p>
+    <p class="lede">From the terminal, the quick way to add a project is <code>add --from</code> with its folder. It works out how the project starts, writes the entry and checks it first. Run <code>npm link</code> once in the checkout to get the <code>macdock</code> command, or use <code>node scripts/dock.mjs</code> in its place.</p>
 
 <figure class="runit" id="runit">
-      <div class="terminal short"><pre id="runit-term"><span class="prompt">$</span> node scripts/dock.mjs add --id storefront --name Storefront \
-    --checkout ~/code/storefront --script server.js --port 5173 \
-    --icon assets/storefront/icon.icns
-<span class="prompt">$</span> npm run apply</pre></div>
+      <div class="terminal short"><pre id="runit-term"><span class="prompt">$</span> macdock add --from ~/code/storefront
+<span class="prompt">$</span> macdock icon --project storefront --lucide shopping-bag
+<span class="prompt">$</span> macdock apply</pre></div>
       <div class="runit-desk">
         <div class="dock" aria-hidden="true">
           <span class="tile filler"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#dfe6ee"/><path d="M14 24a4 4 0 0 1 4-4h10l4 5h14a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="#8aa0b6"/></svg></span>
@@ -126,12 +149,15 @@
       <figcaption><button class="button dark small" type="button" id="runit-play">Run It</button> <span id="runit-caption" aria-live="polite">Two commands add a project and put it in the Dock. Press Run It to watch.</span></figcaption>
     </figure>
 
-    <p class="lede">Every project gets its own icon. Pass <code>--icon</code> to <code>add</code>, or point <code>icon</code> at any <code>.icns</code> file inside the Mac Dock checkout. Have artwork but no <code>.icns</code>? Put a <code>source.svg</code> or <code>source.png</code> beside where the icon should go and run <code>node scripts/render-icons.mjs storefront</code> to build it. With no icon given, a bundled default is used.</p>
+    <p class="lede">Every project gets its own icon. Build one from any <a href="https://lucide.dev/icons">Lucide</a> icon with <code>macdock icon</code>, use the project's initial with <code>--letter</code>, or point <code>icon</code> at any <code>.icns</code> file inside the Mac Dock checkout. You can also write each option yourself, arrange the Dock, and pin one group at a time:</p>
 
-<pre class="code quick"><code>node scripts/dock.mjs add --id storefront --name Storefront --checkout ~/code/storefront --script server.js --port 5173
-node scripts/dock.mjs add --id handbook --name Handbook --checkout ~/code/handbook --file dist/index.html --no-dock
-node scripts/dock.mjs add --id notes --name Notes --checkout ~/code/notes --compose docker-compose.yml --port 8080
-npm run apply</code></pre>
+<pre class="code quick"><code>macdock add --id handbook --name Handbook --checkout ~/code/handbook --file dist/index.html
+macdock add --id notes --name Notes --checkout ~/code/notes --compose docker-compose.yml --port 8080
+macdock add --id shop --name Shop --checkout ~/code/shop --url https://shop.example.com/ --github acme/shop
+macdock order storefront notes handbook
+macdock spacer --project handbook --before large
+macdock groups work
+macdock apply</code></pre>
 
     <p class="lede">Or write entries yourself. Each one below goes in the <code>applications</code> list of <code>config/projects.json</code>. The first three ship with the repository. The others use the bundled default icon, which you can swap for your own.</p>
 
@@ -354,8 +380,8 @@ npm run apply</code></pre>
       <h2>Install</h2>
       <p>You need a Mac and Node.js 22.13 or newer. There is nothing to build and no packages to download. Docker Desktop is only needed for Compose launchers.</p>
       <p><code>npm run apply</code> puts two example apps in your Dock. Click <strong>Hello Server</strong> to see one work. The app stays open while the service runs. Choose Quit from the icon's menu to stop it.</p>
-      <p>To use your own projects, list the folder that holds them under <code>settings.projectRoots</code> in <code>config/projects.json</code>, then add each project with <code>node scripts/dock.mjs add</code>. Only folders you list can hold projects. Your whole home folder, and any folder that contains it, is refused.</p>
-      <p>Changed your mind? <code>node scripts/dock.mjs uninstall --stop</code> stops the services and removes the apps and their Dock tiles.</p>
+      <p>To use your own projects, run <code>npm run ui</code> and choose <strong>Add project</strong>, or list the folder that holds them under <code>settings.projectRoots</code> and run <code>macdock add --from</code>. Only folders you list can hold projects. Your whole home folder, and any folder that contains it, is refused.</p>
+      <p>Changed your mind? <code>macdock uninstall --stop</code> stops the services and removes the apps, their Dock tiles and spaces, and any login items.</p>
     </div>
     <div>
 <pre class="code" id="install-code"><code>git clone https://github.com/klappe-pm/macdock.git
@@ -363,8 +389,8 @@ cd macdock
 npm run init
 npm run plan
 npm run apply
-npm run doctor</code></pre>
-      <p class="note"><code>init</code> creates your configuration from the example. <code>plan</code> checks it and changes nothing. <code>apply</code> builds the apps and pins them to the Dock. <code>doctor</code> confirms everything is healthy.</p>
+npm run ui</code></pre>
+      <p class="note"><code>init</code> creates your configuration from the example. <code>plan</code> checks it and changes nothing. <code>apply</code> builds the apps and pins them to the Dock. <code>ui</code> opens the control panel.</p>
       <p class="actions"><a class="button dark" href="https://github.com/klappe-pm/macdock#readme">Read the Full Guide</a></p>
     </div>
   </div>
@@ -373,14 +399,15 @@ npm run doctor</code></pre>
 <section id="safety" class="band tinted">
   <div class="wrap">
     <h2>Careful by design</h2>
-    <p class="lede">The tool runs as you, needs no administrator rights and sends nothing anywhere.</p>
+    <p class="lede">The tool runs as you, needs no administrator rights and sends nothing about you anywhere.</p>
     <dl class="promises">
       <div><dt>Your Dock stays yours</dt><dd>Only the tiles this tool created are added or removed. Everything else keeps its place.</dd></div>
       <div><dt>Only your projects run</dt><dd>A launcher starts a script inside the project folder. Only folders you list can hold projects, and never your whole home folder.</dd></div>
       <div><dt>A configuration only you can change</dt><dd>The configuration file is refused unless it is owned by you and no one else can write to it.</dd></div>
       <div><dt>No inherited secrets</dt><dd>Services start with the variables you list and nothing from your shell. Keys named like credentials are refused.</dd></div>
       <div><dt>Not on your network by accident</dt><dd>A service that listens beyond your own machine is refused, and stopped if the launcher started it, unless you set <code>allowNetwork</code>. Compose projects are not checked: bind their published ports to 127.0.0.1 in the Compose file.</dd></div>
-      <div><dt>Only local pages open</dt><dd>Launchers open addresses on your own machine, and only when the port belongs to the project.</dd></div>
+      <div><dt>Only local pages open</dt><dd>Launchers open addresses on your own machine, and only when the port belongs to the project. Workspace pages must be HTTPS, and no workspace item runs a command.</dd></div>
+      <div><dt>A panel only you can use</dt><dd>The control panel listens on 127.0.0.1, needs a session cookie from a one-time address, refuses other host names and other sites, and stops when idle.</dd></div>
       <div><dt>Stops only what it started</dt><dd>Quit and <code>stop</code> signal only processes running inside the project folder, or stop the project's own containers.</dd></div>
       <div><dt>Nothing is overwritten</dt><dd>Apps this tool did not build are never replaced. Replaced and uninstalled bundles are kept as backups.</dd></div>
       <div><dt>No dependencies, private logs</dt><dd>Node's standard library and tools that ship with macOS. Logs stay in files only you can read and are rotated at 5 MB.</dd></div>
