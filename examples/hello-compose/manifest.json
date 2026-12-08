@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "projectId": "hello-compose",
+  "source": "source.svg",
+  "sourceSha256": "f9e7bcd7892bade7dfa571579d021e2ca1f1d350155dbd92d69ceba8a22d7485",
+  "output": {
+    "png": "icon.png",
+    "icns": "icon.icns",
+    "pixels": [
+      1024,
+      1024
+    ],
+    "iconSizes": [
+      16,
+      32,
+      64,
+      128,
+      256,
+      512,
+      1024
+    ]
+  }
+}

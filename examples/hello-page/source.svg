@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Hello Page Dock icon">
+  <rect x="40" y="40" width="944" height="944" rx="210" fill="#3d2a5c"/>
+  <path d="M332 212h250l150 150v450H332z" fill="#f3e9ff"/>
+  <path d="M582 212v150h150z" fill="#b99be6"/>
+  <path d="M412 512h240M412 612h240M412 712h150" fill="none" stroke="#3d2a5c" stroke-width="40" stroke-linecap="round"/>
+</svg>

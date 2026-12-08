@@ -1,0 +1,7 @@
+{
+  "name": "mac-osx-dock",
+  "type": "developer-tool",
+  "purpose": "Manage local project Dock launchers, icons and inclusion settings.",
+  "outcome": "Selected local projects open through independent Dock apps.",
+  "repository": "https://github.com/klappe-pm/mac-osx-dock"
+}

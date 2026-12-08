@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "settings": {},
+  "applications": [
+    {
+      "id": "hello-server",
+      "name": "Hello Server",
+      "enabled": true,
+      "dock": true,
+      "checkout": "examples/hello-server",
+      "icon": "examples/hello-server/icon.icns",
+      "launch": {
+        "kind": "process",
+        "command": "node",
+        "args": ["server.mjs"],
+        "port": 4810,
+        "route": "/",
+        "env": {
+          "HOST": "127.0.0.1",
+          "PORT": "4810"
+        }
+      }
+    },
+    {
+      "id": "hello-page",
+      "name": "Hello Page",
+      "enabled": true,
+      "dock": true,
+      "checkout": "examples/hello-page",
+      "icon": "examples/hello-page/icon.icns",
+      "launch": {
+        "kind": "file",
+        "file": "index.html"
+      }
+    },
+    {
+      "id": "hello-compose",
+      "name": "Hello Compose",
+      "enabled": false,
+      "dock": false,
+      "checkout": "examples/hello-compose",
+      "icon": "examples/hello-compose/icon.icns",
+      "launch": {
+        "kind": "compose",
+        "file": "compose.yml",
+        "port": 4812,
+        "route": "/"
+      }
+    }
+  ]
+}

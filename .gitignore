@@ -1,0 +1,16 @@
+# Your own configuration and artwork stay on your machine.
+config/projects.json
+config/.dock-apps-settings.lock/
+config/house-rules.toml
+/assets/
+
+# Runtime state: logs, locks and backup bundles.
+local/
+
+# Private notes and history.
+.docs/
+.private.git/
+
+.DS_Store
+*.app/
+node_modules/

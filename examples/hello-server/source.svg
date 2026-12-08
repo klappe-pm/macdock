@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Hello Server Dock icon">
+  <rect x="40" y="40" width="944" height="944" rx="210" fill="#14324a"/>
+  <rect x="232" y="262" width="560" height="200" rx="44" fill="#8fd3ff"/>
+  <rect x="232" y="562" width="560" height="200" rx="44" fill="#8fd3ff"/>
+  <circle cx="330" cy="362" r="36" fill="#14324a"/>
+  <circle cx="330" cy="662" r="36" fill="#14324a"/>
+  <path d="M440 362h270M440 662h270" fill="none" stroke="#14324a" stroke-width="40" stroke-linecap="round"/>
+</svg>

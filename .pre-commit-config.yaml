@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: dock-tests
+        name: dock manager tests
+        entry: node --test test/dock.test.mjs
+        language: system
+        pass_filenames: false
+        always_run: true

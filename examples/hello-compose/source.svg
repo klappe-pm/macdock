@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Hello Compose Dock icon">
+  <rect x="40" y="40" width="944" height="944" rx="210" fill="#12403a"/>
+  <rect x="222" y="532" width="180" height="180" rx="30" fill="#9be8c8"/>
+  <rect x="422" y="532" width="180" height="180" rx="30" fill="#9be8c8"/>
+  <rect x="622" y="532" width="180" height="180" rx="30" fill="#9be8c8"/>
+  <rect x="322" y="332" width="180" height="180" rx="30" fill="#d9fbe9"/>
+  <rect x="522" y="332" width="180" height="180" rx="30" fill="#d9fbe9"/>
+</svg>

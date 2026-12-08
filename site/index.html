@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac Dock: your local projects, in the Dock</title>
+<meta name="description" content="Turn local development projects into macOS Dock apps. Click an icon: the project's service starts if it is not running, and your browser opens to it. Quit the app to stop the service.">
+<meta property="og:title" content="Mac Dock: your local projects, in the Dock">
+<meta property="og:description" content="Turn local development projects into macOS Dock apps that start their own service, open the browser, and stop the service when you quit.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://macdock.dev/">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="apple-touch-icon" href="assets/touch-icon.png">
+<meta property="og:image" content="https://macdock.dev/assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="topbar" aria-label="Site">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/logo-wide.svg" alt="" width="215" height="52">Mac Dock</a>
+    <a class="toplink" href="#how">How It Works</a>
+    <a class="toplink" href="#looks">What It Looks Like</a>
+    <a class="toplink" href="#examples">Examples</a>
+    <a class="toplink" href="#install">Install</a>
+    <a class="button small" href="https://github.com/klappe-pm/mac-osx-dock">GitHub</a>
+  </div>
+</nav>
+
+<header class="desktop">
+  <div class="hero" id="top">
+    <div class="pitch">
+      <h1>Your local projects, in the Dock.</h1>
+      <p>Describe your projects in one JSON file. Each becomes a small Mac app with its own icon. Click it: the service starts if it is not already running, and your browser opens to it. The app stays open while the service runs, and quitting it stops the service.</p>
+      <p class="actions">
+        <a class="button" href="#install">Install It</a>
+        <a class="button quiet" href="https://github.com/klappe-pm/mac-osx-dock">View on GitHub</a>
+      </p>
+    </div>
+
+    <div class="stage">
+      <div class="window" id="demo-window">
+        <div class="window-bar">
+          <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="address" id="demo-address">http://127.0.0.1:4810/</span>
+        </div>
+        <div class="window-body">
+          <h2 id="demo-title">Hello from a Dock launcher</h2>
+          <p id="demo-text">This page is served by examples/hello-server/server.mjs on port 4810.</p>
+        </div>
+      </div>
+      <p class="narration" id="demo-narration" aria-live="polite">Hello Server is running: see the dot under its icon. Click any of the three bright icons to see what its launcher does.</p>
+      <p class="demo-controls"><button class="quit" id="demo-quit" type="button">Quit Hello Server</button></p>
+    </div>
+  </div>
+
+  <div class="dock" role="group" aria-label="Demo Dock">
+    <span class="tile filler" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#dfe6ee"/><path d="M14 24a4 4 0 0 1 4-4h10l4 5h14a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="#8aa0b6"/></svg></span>
+    <span class="tile filler" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#f4f6f8"/><circle cx="32" cy="32" r="17" fill="none" stroke="#6f8196" stroke-width="4"/><path d="M39 25l-4 10-10 4 4-10z" fill="#6f8196"/></svg></span>
+    <span class="divider" aria-hidden="true"></span>
+    <button class="tile app is-running" type="button" data-app="server">
+      <img src="assets/hello-server.png" alt="" width="64" height="64">
+      <span class="label">Hello Server</span>
+      <span class="dot" aria-hidden="true"></span>
+    </button>
+    <button class="tile app" type="button" data-app="page">
+      <img src="assets/hello-page.png" alt="" width="64" height="64">
+      <span class="label">Hello Page</span>
+      <span class="dot" aria-hidden="true"></span>
+    </button>
+    <button class="tile app" type="button" data-app="compose">
+      <img src="assets/hello-compose.png" alt="" width="64" height="64">
+      <span class="label">Hello Compose</span>
+      <span class="dot" aria-hidden="true"></span>
+    </button>
+    <span class="divider" aria-hidden="true"></span>
+    <span class="tile filler" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#e7ebf0"/><path d="M22 22h20l-2 24a3 3 0 0 1-3 3H27a3 3 0 0 1-3-3z" fill="#9aa9b9"/><path d="M19 22h26" stroke="#6f8196" stroke-width="4" stroke-linecap="round"/></svg></span>
+  </div>
+</header>
+
+<main>
+
+<section id="how" class="band">
+  <div class="wrap split">
+    <div>
+      <h2>One click replaces four steps.</h2>
+      <p>Opening a local app usually means finding its folder, remembering the start command, waiting, then typing a port number. A launcher does all of that, and it is careful about it.</p>
+      <p>There are three kinds. A <strong>process</strong> launcher starts a Node service. A <strong>file</strong> launcher opens a static page. A <strong>compose</strong> launcher starts a Docker Compose project.</p>
+      <p>A service launcher behaves like any other Mac app: it is open while its service runs and it shows the running dot. If you would rather leave a service running in the background, set <code>"lifecycle": "detached"</code> and the app exits as soon as the page is open.</p>
+    </div>
+    <ol class="steps">
+      <li><strong>It rereads your configuration.</strong> Change a port or an argument and the next click uses it. No reinstall.</li>
+      <li><strong>It checks the port.</strong> If your project is already serving there, it is reused. If something unrelated holds the port, you get a message and nothing opens.</li>
+      <li><strong>It starts the service in the background.</strong> The service gets only the environment variables you declared. If it listens beyond your own machine, it is stopped again and you are told, unless the project sets <code>"allowNetwork": true</code>.</li>
+      <li><strong>It waits, then opens your browser.</strong> The page opens once the service answers, within 90 seconds.</li>
+      <li><strong>It stays in the Dock while the service runs.</strong> Click the icon again and the page reopens. Choose Quit and the service stops. If the service stops on its own, the app closes itself a short while later.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="looks" class="band tinted">
+  <div class="wrap">
+    <h2>What it looks like</h2>
+    <p class="lede">Illustrations of what you will actually see: the apps in Finder, the terminal while you set up and check on things, and the alert when something is in the way.</p>
+
+    <div class="gallery">
+      <figure class="shot wide">
+        <div class="finder">
+          <div class="window-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="finder-title">Projects</span></div>
+          <div class="finder-body">
+            <div class="finder-item"><img src="assets/hello-server.png" alt="" width="72" height="72"><span>Hello Server</span></div>
+            <div class="finder-item"><img src="assets/hello-page.png" alt="" width="72" height="72"><span>Hello Page</span></div>
+            <div class="finder-item"><img src="assets/hello-compose.png" alt="" width="72" height="72"><span>Hello Compose</span></div>
+          </div>
+          <div class="finder-path">~/Applications/Projects</div>
+        </div>
+        <figcaption>Each project is a real app bundle, signed for local use. It shows up in Finder, Spotlight and the Dock.</figcaption>
+      </figure>
+
+      <figure class="shot">
+        <div class="terminal" role="img" aria-label="Terminal showing the add command and the project entry it saved">
+<pre><span class="prompt">$</span> node scripts/dock.mjs add --id storefront --name Storefront \
+    --checkout ~/code/storefront --script server.js --port 5173
+{
+  "added": {
+    "id": "storefront",
+    "name": "Storefront",
+    "enabled": true,
+    "dock": true,
+    "checkout": "~/code/storefront",
+    "icon": "resources/default.icns",
+    "launch": {
+      "kind": "process",
+      "command": "node",
+      "args": [
+        "server.js"
+      ],
+      "port": 5173,
+      "route": "/",
+      "env": {
+        "HOST": "127.0.0.1",
+        "PORT": "5173"
+      }
+    }
+  },
+  "next": "node scripts/dock.mjs apply"
+}</pre>
+        </div>
+        <figcaption><code>add</code> checks a new project, saves it to your configuration and tells you the next step. <code>apply</code> then builds the app and pins it to the Dock.</figcaption>
+      </figure>
+
+      <figure class="shot">
+        <div class="terminal" role="img" aria-label="Terminal showing doctor output: a list of checks marked ok or FIX, ending with Some items need attention">
+<pre><span class="prompt">$</span> node scripts/dock.mjs doctor
+<span class="ok">ok  </span> Node.js 26.14.0
+<span class="ok">ok  </span> Running on macOS
+<span class="ok">ok  </span> Found /usr/bin/osacompile
+<span class="ok">ok  </span> Found /usr/bin/plutil
+<span class="ok">ok  </span> Found /usr/bin/codesign
+<span class="ok">ok  </span> Found /usr/bin/defaults
+<span class="ok">ok  </span> Found /usr/sbin/lsof
+<span class="ok">ok  </span> Launchers will use /opt/homebrew/bin/node
+<span class="ok">ok  </span> Projects may live in: ~/mac-osx-dock
+<span class="fix">FIX </span> Project hello-server (stopped): not installed yet; run apply
+<span class="fix">FIX </span> Project hello-page: not installed yet; run apply
+<span class="ok">ok  </span> Project hello-compose (stopped)
+<span class="ok">ok  </span> No stale locks
+
+Some items need attention.</pre>
+        </div>
+        <figcaption><code>doctor</code> checks your machine and every project in plain words. Here it ran before <code>apply</code>, so it says what to do next.</figcaption>
+      </figure>
+
+      <figure class="shot">
+        <div class="terminal" role="img" aria-label="Terminal showing status output for Hello Server: installed, pinned, attached and running on port 4810">
+<pre><span class="prompt">$</span> node scripts/dock.mjs status
+{
+  "applications": [
+    {
+      "id": "hello-server",
+      "name": "Hello Server",
+      "kind": "process",
+      "enabled": true,
+      "dock": true,
+      "checkout": "~/mac-osx-dock/examples/hello-server",
+      "icon": "~/mac-osx-dock/examples/hello-server/icon.icns",
+      "iconExists": true,
+      "bundle": "~/Applications/Projects/Hello Server.app",
+      "installed": true,
+      "pinned": true,
+      "dockTiles": 1,
+      "port": 4810,
+      "lifecycle": "attached",
+      "service": "running"
+    }
+  ]
+}</pre>
+        </div>
+        <figcaption><code>status</code> shows what is installed, pinned and running. This is its answer for one project after a click. It lists every project the same way.</figcaption>
+      </figure>
+
+      <figure class="shot">
+        <div class="alert-scene">
+          <div class="alert" role="img" aria-label="macOS alert: Unable to open project. Port 4810 belongs to another application. Buttons: Show Log and OK.">
+            <span class="alert-icon" aria-hidden="true">!</span>
+            <strong>Unable to open project</strong>
+            <span>Port 4810 belongs to another application</span>
+            <span class="alert-buttons"><span class="alert-button plain">Show Log</span><span class="alert-button">OK</span></span>
+          </div>
+        </div>
+        <figcaption>If another program is on your project's port, the launcher says so. It never opens the wrong page. Show Log opens the project's log.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <div class="terminal short" role="img" aria-label="Terminal showing launcher activity as JSON lines, then the service log for Hello Server">
+<pre><span class="prompt">$</span> node scripts/dock.mjs logs
+{"time":"2026-03-02T09:14:07.412Z","project":"hello-server","event":"installed","bundle":"~/Applications/Projects/Hello Server.app"}
+{"time":"2026-03-02T09:14:07.655Z","project":"hello-page","event":"installed","bundle":"~/Applications/Projects/Hello Page.app"}
+{"time":"2026-03-02T09:15:31.108Z","project":"hello-server","event":"started","pid":48213}
+{"time":"2026-03-02T09:15:31.530Z","project":"hello-server","event":"opened","target":"http://127.0.0.1:4810/"}
+{"time":"2026-03-02T09:22:48.276Z","project":"hello-server","event":"reused"}
+{"time":"2026-03-02T09:22:48.341Z","project":"hello-server","event":"opened","target":"http://127.0.0.1:4810/"}
+{"time":"2026-03-02T09:40:02.917Z","project":"hello-server","event":"stopped","processes":2}
+<span class="prompt">$</span> node scripts/dock.mjs logs hello-server
+--- 2026-03-02T09:15:31.097Z starting Hello Server
+Hello Server listening on http://127.0.0.1:4810/</pre>
+        </div>
+        <figcaption><code>logs</code> shows what the launchers did: installed, started, reused, opened, failed, stopped. Add a project id to read that service's own output, with colors and control characters removed. Logs stay on your Mac and only you can read them.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="examples" class="band">
+  <div class="wrap">
+    <h2>Examples</h2>
+    <p class="lede">The quick way to add a project is the <code>add</code> command. It writes the entry for you and checks it first. Give <code>--checkout</code> an absolute path or one that starts with <code>~/</code>: a relative path starts from the Mac Dock checkout, not from the folder your shell is in.</p>
+
+<pre class="code quick"><code>node scripts/dock.mjs add --id storefront --name Storefront --checkout ~/code/storefront --script server.js --port 5173
+node scripts/dock.mjs add --id handbook --name Handbook --checkout ~/code/handbook --file dist/index.html --no-dock
+node scripts/dock.mjs add --id notes --name Notes --checkout ~/code/notes --compose docker-compose.yml --port 8080
+npm run apply</code></pre>
+
+    <p class="lede">Or write entries yourself. Each one below goes in the <code>applications</code> list of <code>config/projects.json</code>. The first three ship with the repository. The others use the bundled default icon, which you can swap for your own.</p>
+
+    <div class="examples">
+      <div class="tabs" role="tablist" aria-label="Example projects">
+        <button role="tab" type="button" id="tab-server" aria-controls="panel-server" aria-selected="true">Node Service</button>
+        <button role="tab" type="button" id="tab-page" aria-controls="panel-page" aria-selected="false" tabindex="-1">Static Page</button>
+        <button role="tab" type="button" id="tab-compose" aria-controls="panel-compose" aria-selected="false" tabindex="-1">Docker Compose</button>
+        <button role="tab" type="button" id="tab-vite" aria-controls="panel-vite" aria-selected="false" tabindex="-1">Vite App</button>
+        <button role="tab" type="button" id="tab-next" aria-controls="panel-next" aria-selected="false" tabindex="-1">Next.js App</button>
+        <button role="tab" type="button" id="tab-detached" aria-controls="panel-detached" aria-selected="false" tabindex="-1">Detached Service</button>
+        <button role="tab" type="button" id="tab-options" aria-controls="panel-options" aria-selected="false" tabindex="-1">Compose With Options</button>
+        <button role="tab" type="button" id="tab-https" aria-controls="panel-https" aria-selected="false" tabindex="-1">Compose Behind HTTPS</button>
+        <button role="tab" type="button" id="tab-network" aria-controls="panel-network" aria-selected="false" tabindex="-1">Open to Your Network</button>
+        <button role="tab" type="button" id="tab-docs" aria-controls="panel-docs" aria-selected="false" tabindex="-1">Built Docs Site</button>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-server" aria-labelledby="tab-server">
+        <p>Starts <code>server.mjs</code> from the project folder and opens <code>http://127.0.0.1:4810/</code>. The app stays open while the service runs, and Quit stops it. Included as <code>examples/hello-server</code>.</p>
+<pre class="code"><code>{
+  "id": "hello-server",
+  "name": "Hello Server",
+  "enabled": true,
+  "dock": true,
+  "checkout": "examples/hello-server",
+  "icon": "examples/hello-server/icon.icns",
+  "launch": {
+    "kind": "process",
+    "command": "node",
+    "args": ["server.mjs"],
+    "port": 4810,
+    "route": "/",
+    "env": { "HOST": "127.0.0.1", "PORT": "4810" }
+  }
+}</code></pre>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-page" aria-labelledby="tab-page" hidden>
+        <p>Opens one HTML file. No service is started, so the app exits at once and shows no running dot. Included as <code>examples/hello-page</code>.</p>
+<pre class="code"><code>{
+  "id": "hello-page",
+  "name": "Hello Page",
+  "enabled": true,
+  "dock": true,
+  "checkout": "examples/hello-page",
+  "icon": "examples/hello-page/icon.icns",
+  "launch": {
+    "kind": "file",
+    "file": "index.html"
+  }
+}</code></pre>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-compose" aria-labelledby="tab-compose" hidden>
+        <p>Starts the project's stopped containers and opens the published port. Quit stops them again. Create the containers once with <code>docker compose up -d</code>. Unless you opt in, the launcher never creates containers, and it never builds or pulls. Included as <code>examples/hello-compose</code>, where it ships disabled until you have created its container.</p>
+<pre class="code"><code>{
+  "id": "hello-compose",
+  "name": "Hello Compose",
+  "enabled": true,
+  "dock": true,
+  "checkout": "examples/hello-compose",
+  "icon": "examples/hello-compose/icon.icns",
+  "launch": {
+    "kind": "compose",
+    "file": "compose.yml",
+    "port": 4812,
+    "route": "/"
+  }
+}</code></pre>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-vite" aria-labelledby="tab-vite" hidden>
+        <p>A launcher runs a Node script inside the project, so point it at the Vite script in <code>node_modules</code> instead of <code>npm run dev</code>. <code>--strictPort</code> keeps Vite on the port the launcher is watching.</p>
+<pre class="code"><code>{
+  "id": "storefront",
+  "name": "Storefront",
+  "enabled": true,
+  "dock": true,
+  "checkout": "~/code/storefront",
+  "icon": "resources/default.icns",
+  "launch": {
+    "kind": "process",
+    "command": "node",
+    "args": ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", "5173", "--strictPort"],
+    "port": 5173,
+    "route": "/"
+  }
+}</code></pre>
+        <p class="note">This project lives outside the Mac Dock checkout, so the folder that holds it must be listed in <code>settings.projectRoots</code>, for example <code>"projectRoots": ["~/code"]</code>.</p>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-next" aria-labelledby="tab-next" hidden>
+        <p>The same idea for Next.js: run its script directly and bind it to the local address. Use <code>route</code> to land on the page you actually work on.</p>
+<pre class="code"><code>{
+  "id": "admin",
+  "name": "Admin",
+  "enabled": true,
+  "dock": true,
+  "checkout": "~/code/admin",
+  "icon": "resources/default.icns",
+  "launch": {
+    "kind": "process",
+    "command": "node",
+    "args": ["node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", "3000"],
+    "port": 3000,
+    "route": "/dashboard",
+    "env": { "NODE_ENV": "development" }
+  }
+}</code></pre>
+        <p class="note">This project lives outside the Mac Dock checkout, so the folder that holds it must be listed in <code>settings.projectRoots</code>, for example <code>"projectRoots": ["~/code"]</code>.</p>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-detached" aria-labelledby="tab-detached" hidden>
+        <p>For a service you want left running, such as an API that other projects call. With <code>"lifecycle": "detached"</code> the app exits as soon as the page is open and shows no running dot. The service keeps running until you stop it with <code>node scripts/dock.mjs stop --project api</code>.</p>
+<pre class="code"><code>{
+  "id": "api",
+  "name": "API",
+  "enabled": true,
+  "dock": true,
+  "checkout": "~/code/api",
+  "icon": "resources/default.icns",
+  "launch": {
+    "kind": "process",
+    "command": "node",
+    "args": ["server.js"],
+    "port": 4000,
+    "route": "/",
+    "env": { "HOST": "127.0.0.1", "PORT": "4000" },
+    "lifecycle": "detached"
+  }
+}</code></pre>
+        <p class="note">This project lives outside the Mac Dock checkout, so the folder that holds it must be listed in <code>settings.projectRoots</code>, for example <code>"projectRoots": ["~/code"]</code>. Run <code>npm run apply</code> after changing <code>lifecycle</code>.</p>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-options" aria-labelledby="tab-options" hidden>
+        <p><code>services</code> starts, checks and stops only the services you name and leaves the rest of the project alone. <code>create</code> lets the launcher create the containers when none exist yet, with <code>docker compose up -d --no-build --pull never</code>. Nothing is built or pulled, so the images must already be on your Mac.</p>
+<pre class="code"><code>{
+  "id": "shop",
+  "name": "Shop",
+  "enabled": true,
+  "dock": true,
+  "checkout": "~/code/shop",
+  "icon": "resources/default.icns",
+  "launch": {
+    "kind": "compose",
+    "file": "docker-compose.yml",
+    "port": 8080,
+    "route": "/",
+    "services": ["web", "db"],
+    "create": true
+  }
+}</code></pre>
+        <p class="note">This project lives outside the Mac Dock checkout, so the folder that holds it must be listed in <code>settings.projectRoots</code>, for example <code>"projectRoots": ["~/code"]</code>.</p>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-https" aria-labelledby="tab-https" hidden>
+        <p>For a Compose project that sits behind its own HTTPS proxy. The launcher checks readiness on <code>port</code>, then opens the address in <code>open</code>. That address must be local: <code>localhost</code>, <code>127.0.0.1</code> or a single <code>.local</code> name. The project's containers must publish both ports.</p>
+<pre class="code"><code>{
+  "id": "notes",
+  "name": "Notes",
+  "enabled": true,
+  "dock": true,
+  "checkout": "~/code/notes",
+  "icon": "resources/default.icns",
+  "launch": {
+    "kind": "compose",
+    "file": "docker-compose.yml",
+    "port": 8899,
+    "route": "/",
+    "open": "https://localhost:8443/"
+  }
+}</code></pre>
+        <p class="note">This project lives outside the Mac Dock checkout, so the folder that holds it must be listed in <code>settings.projectRoots</code>, for example <code>"projectRoots": ["~/code"]</code>.</p>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-network" aria-labelledby="tab-network" hidden>
+        <p>A launcher refuses a service that other devices can reach. When that is what you want, for example to test on a phone, say so with <code>"allowNetwork": true</code>. The browser on your Mac still opens the local address.</p>
+<pre class="code"><code>{
+  "id": "mobile-preview",
+  "name": "Mobile Preview",
+  "enabled": true,
+  "dock": true,
+  "checkout": "~/code/storefront",
+  "icon": "resources/default.icns",
+  "launch": {
+    "kind": "process",
+    "command": "node",
+    "args": ["node_modules/vite/bin/vite.js", "--host", "0.0.0.0", "--port", "5174", "--strictPort"],
+    "port": 5174,
+    "route": "/",
+    "allowNetwork": true
+  }
+}</code></pre>
+        <p class="note">This project lives outside the Mac Dock checkout, so the folder that holds it must be listed in <code>settings.projectRoots</code>, for example <code>"projectRoots": ["~/code"]</code>. Anyone on your network can reach a service opened this way.</p>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-docs" aria-labelledby="tab-docs" hidden>
+        <p>Keep a built documentation site or a generated report one click away. Here the app is installed but left out of the Dock, so you open it from Spotlight.</p>
+<pre class="code"><code>{
+  "id": "handbook",
+  "name": "Handbook",
+  "enabled": true,
+  "dock": false,
+  "checkout": "~/code/handbook",
+  "icon": "resources/default.icns",
+  "launch": {
+    "kind": "file",
+    "file": "dist/index.html"
+  }
+}</code></pre>
+        <p class="note">This project lives outside the Mac Dock checkout, so the folder that holds it must be listed in <code>settings.projectRoots</code>, for example <code>"projectRoots": ["~/code"]</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="install" class="band tinted">
+  <div class="wrap split">
+    <div>
+      <h2>Install</h2>
+      <p>You need a Mac and Node.js 22.13 or newer. There is nothing to build and no packages to download. Docker Desktop is only needed for Compose launchers.</p>
+      <p><code>npm run apply</code> puts two example apps in your Dock. Click <strong>Hello Server</strong> to see one work. A dot appears under its icon while the service runs. Choose Quit from the icon's menu to stop it.</p>
+      <p>To use your own projects, list the folder that holds them under <code>settings.projectRoots</code> in <code>config/projects.json</code>, then add each project with <code>node scripts/dock.mjs add</code>. Only folders you list can hold projects. Your whole home folder, and any folder that contains it, is refused.</p>
+      <p>Changed your mind? <code>node scripts/dock.mjs uninstall --stop</code> stops the services and removes the apps and their Dock tiles.</p>
+    </div>
+    <div>
+<pre class="code" id="install-code"><code>git clone https://github.com/klappe-pm/mac-osx-dock.git
+cd mac-osx-dock
+npm run init     # create config/projects.json from the example
+npm run plan     # check it, changes nothing
+npm run apply    # build the apps and pin them to the Dock
+npm run doctor   # check that everything is healthy</code></pre>
+      <p class="actions"><a class="button dark" href="https://github.com/klappe-pm/mac-osx-dock#readme">Read the Full Guide</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="safety" class="band">
+  <div class="wrap">
+    <h2>Careful by design</h2>
+    <p class="lede">The tool runs as you, needs no administrator rights and sends nothing anywhere.</p>
+    <dl class="promises">
+      <div><dt>Your Dock stays yours</dt><dd>Only the tiles this tool created are added or removed. Everything else keeps its place.</dd></div>
+      <div><dt>Only your projects run</dt><dd>A launcher starts a script inside the project folder. Only folders you list can hold projects, and never your whole home folder.</dd></div>
+      <div><dt>A configuration only you can change</dt><dd>The configuration file is refused unless it is owned by you and no one else can write to it.</dd></div>
+      <div><dt>No inherited secrets</dt><dd>Services start with the variables you list and nothing from your shell. Keys named like credentials are refused.</dd></div>
+      <div><dt>Not on your network by accident</dt><dd>A service that listens beyond your own machine is refused, and stopped if the launcher started it, unless you set <code>allowNetwork</code>. Compose projects are not checked: bind their published ports to 127.0.0.1 in the Compose file.</dd></div>
+      <div><dt>Only local pages open</dt><dd>Launchers open addresses on your own machine, and only when the port belongs to the project.</dd></div>
+      <div><dt>Stops only what it started</dt><dd>Quit and <code>stop</code> signal only processes running inside the project folder, or stop the project's own containers.</dd></div>
+      <div><dt>Nothing is overwritten</dt><dd>Apps this tool did not build are never replaced. Replaced and uninstalled bundles are kept as backups.</dd></div>
+      <div><dt>No dependencies, private logs</dt><dd>Node's standard library and tools that ship with macOS. Logs stay in files only you can read and are rotated at 5 MB.</dd></div>
+    </dl>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Mac Dock is open source under the MIT license.</span>
+    <span><a href="https://github.com/klappe-pm/mac-osx-dock">Source</a> <a href="https://github.com/klappe-pm/mac-osx-dock/blob/main/SECURITY.md">Security</a> <a href="https://github.com/klappe-pm/mac-osx-dock/issues">Issues</a></span>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>

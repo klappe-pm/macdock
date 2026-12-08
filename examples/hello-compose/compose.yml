@@ -1,0 +1,11 @@
+# A minimal Compose project for trying a "compose" launcher.
+# Create the container once with: docker compose -f examples/hello-compose/compose.yml up -d
+# After that the launcher starts the stopped container on demand. It never builds or pulls,
+# and it creates containers only when the project sets "create": true.
+services:
+  web:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:4812:80"
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
