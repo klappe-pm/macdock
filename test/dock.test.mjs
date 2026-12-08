@@ -386,12 +386,12 @@ test('the shipped example manifest is valid against the shipped example projects
 
 test('uninstall sets aside only bundles this tool built and unpins every managed tile', t => {
   const f = fixture(t), apps = path.join(f.parent, 'Apps'), bundle = path.join(apps, f.app.name + '.app'), seen = [];
-  const options = { root: f.root, applicationsDir: apps, platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [], run: (_command, args) => fs.readFileSync(args.at(-1), 'utf8'), updateDock: applications => { seen.push(applications.map(app => app.dock)); return true; } };
+  const options = { root: f.root, applicationsDir: apps, platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [], run: (_command, args) => fs.readFileSync(args.at(-1), 'utf8'), registerApp: () => {}, resetPermissions: () => {}, updateDock: applications => { seen.push(applications.map(app => app.dock)); return true; } };
   const write = id => { fs.mkdirSync(path.join(bundle, 'Contents'), { recursive: true }); fs.writeFileSync(path.join(bundle, 'Contents/Info.plist'), JSON.stringify({ CFBundleIdentifier: id })); };
   write('com.unrelated.app');
   assert.deepEqual(main(['uninstall'], options).removed, []); assert.ok(fs.existsSync(bundle));
   write(bundleId(f.app));
-  assert.deepEqual(main(['uninstall'], options), { removed: [bundle], dockChanged: true });
+  assert.deepEqual(main(['uninstall'], options), { removed: [bundle], permissionsReset: [bundleId(f.app)], dockChanged: true });
   assert.equal(fs.existsSync(bundle), false);
   assert.equal(fs.readdirSync(path.join(f.root, 'local/backups')).length, 1);
   assert.deepEqual(seen, [[false], [false]]);

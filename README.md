@@ -689,7 +689,7 @@ Start with `npm run doctor`. It checks the machine and every project and says wh
 macdock uninstall
 ```
 
-This removes the Dock tiles, the spaces this tool added and its login items, and moves the app bundles into `local/backups/`. It also removes launchers left behind by renamed or deleted projects, and the helper and Mac Dock apps. It does not touch your projects or your configuration, so `npm run apply` brings everything back.
+This removes the Dock tiles, the spaces this tool added and its login items, clears any macOS privacy permissions its apps were given (Accessibility for Mac Dock Helper, Automation and the rest, through `tccutil`), and moves the app bundles into `local/backups/`. It also removes launchers left behind by renamed or deleted projects, and the helper and Mac Dock apps. It does not touch your projects or your configuration, so `npm run apply` brings everything back.
 
 | Option | What it does |
 |---|---|
