@@ -163,11 +163,14 @@ Your `config/projects.json` is ignored by git, so pulling updates never conflict
 macdock ui
 ```
 
-The control panel opens in your browser. It does everything the command line does:
+The control panel opens in your browser. The first time, a short setup walks you through it: choose the folder that holds your code, tick the apps you want from what Mac Dock finds there, and put them in the Dock. Run it again any time from **Settings > Run setup again**.
+
+After that, the panel does everything the command line does:
 
 - **Your Dock** at the top shows the launchers in their Dock order. Drag an icon to move it. Click the gap before an icon to add a small space, again for a large one, and again to remove it. Arrow keys move a focused icon.
 - **Projects** lists every project with its state. **Open** does what a Dock click does. **Start** and **Stop** control the service without opening anything. The **⋯** menu edits, shows the log, restarts, pins, disables or removes a project.
-- **Add project** asks for a folder, through the macOS folder picker if you like, and fills in the details it can work out. If the folder is outside your project folders, it offers to add the folder that holds it.
+- If some apps sit in a folder Mac Dock may not open yet, a banner offers to allow that folder in one click.
+- **Add app** asks for a folder, through the macOS folder picker if you like, and fills in the details it can work out. If the folder is outside your project folders, it offers to add the folder that holds it.
 - The project editor has four tabs. **General** covers how the project starts, its port, its group and the space before it. **Workspace** sets the browser, profile and display, and lists what opens and where, with ready-made layouts. **Links** connects GitHub, Vercel and Supabase and adds their pages to the workspace in one click. **Icon** searches Lucide, previews the icon live and builds it.
 - **Apply to Dock** builds what changed and updates the Dock. The amber dot in the top bar tells you when something has not been applied yet.
 - **Settings** lists your project folders, chooses which groups are pinned, turns the loading page on or off, and adds a Mac Dock icon to your Dock.
@@ -600,7 +603,7 @@ Run `npm run apply` after changing an icon. If the Dock keeps showing the old pi
 
 ## How it works
 
-`apply` builds each app in a temporary folder with `osacompile`, copies in the launcher scripts and the icon, signs the bundle ad hoc with `codesign`, and moves it into place. An existing app is replaced only when its bundle identifier, `local.mac-osx-dock.<id>`, shows that this tool built it. The previous copy is moved to `local/backups/`. Each app records a fingerprint of what it was built from: its applet, scripts, icon and name. An app whose fingerprint still matches is left alone, so its signature, and any permission macOS has given it, stay the same. Settings such as ports and workspaces are read at every click, so changing them needs no rebuild.
+`apply` builds each app in a temporary folder with `osacompile`, copies in the launcher scripts and the icon, signs the bundle ad hoc with `codesign`, and moves it into place. An existing app is replaced only when its bundle identifier, `local.mac-osx-dock.<id>`, shows that this tool built it. The previous copy is kept as a zip archive in `local/backups/`. Each app records a fingerprint of what it was built from: its applet, scripts, icon and name. An app whose fingerprint still matches is left alone, so its signature, and any permission macOS has given it, stay the same. Settings such as ports and workspaces are read at every click, so changing them needs no rebuild.
 
 The Dock is updated by reading its current list of apps immediately before writing. The launchers are placed together, in configuration order, where the first of them already is, with the spaces the projects ask for. Spaces this tool adds carry a marker, and a space between two launchers counts as part of the block. Every other tile keeps its order and is written back unchanged, including data that JSON cannot represent. Only the single `persistent-apps` preference is written, and the Dock restarts only when something changed.
 
@@ -620,7 +623,8 @@ Files the tool creates:
 | `local/logs/launcher.jsonl` | Launcher activity, one JSON object per line. |
 | `local/run/<id>.json` | The process a `process` launcher last started, so that it can be stopped. |
 | `local/locks/` | Short-lived locks that stop a double click from starting a service twice. |
-| `local/backups/` | Replaced and uninstalled app bundles. Safe to delete. |
+| `local/backups/` | Replaced and uninstalled apps, as zip archives. Double-click one to get the app back. Safe to delete. |
+| `local/setup-done` | Records that first-run setup was completed or skipped. |
 | `local/place/` | Requests from launchers to the helper, removed as soon as they are handled. |
 | `local/cache/lucide/` | Lucide icons and their index, kept for a week. Safe to delete. |
 | `local/ui.json` | The address of a running control panel, so it is reused. Readable only by you. |
@@ -686,10 +690,12 @@ Start with `npm run doctor`. It checks the machine and every project and says wh
 ## Uninstall
 
 ```sh
-macdock uninstall
+macdock uninstall --stop
 ```
 
-This removes the Dock tiles, the spaces this tool added and its login items, clears any macOS privacy permissions its apps were given (Accessibility for Mac Dock Helper, Automation and the rest, through `tccutil`), and moves the app bundles into `local/backups/`. It also removes launchers left behind by renamed or deleted projects, and the helper and Mac Dock apps. It does not touch your projects or your configuration, so `npm run apply` brings everything back.
+Or `npm run uninstall`, which does the same. (Plain `npm uninstall` is npm's own command for removing packages and does nothing here.)
+
+This removes the Dock tiles, including the Mac Dock icon, the spaces this tool added and its login items. It clears any macOS privacy permissions its apps were given (Accessibility for Mac Dock Helper, Automation and the rest, through `tccutil`), closes a running control panel, and keeps each app as a zip archive in `local/backups/`. Archives are not apps, so macOS forgets the apps completely. It also removes launchers left behind by renamed or deleted projects, and the helper and Mac Dock apps. It does not touch your projects or your configuration, so `npm run apply` brings everything back.
 
 | Option | What it does |
 |---|---|

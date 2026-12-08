@@ -6,7 +6,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { EventEmitter } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { main } from '../scripts/dock.mjs';
 import { parsePlist, plistValue } from '../scripts/plist.mjs';
 import { safeEnvironment, shellQuote, dockTiles, ownsPort, probe, acquireLock, launchApplication, loadConfig, loadSettings, readConfig, setDock, installApp, setAside, alertArguments, bundleId, updateDock, withSettingsLock, resolveNode, serviceState, stopService, exposedAddresses, isAttached } from '../scripts/core.mjs';
@@ -612,7 +612,10 @@ test('bundles set aside in the same millisecond get separate backups', t => {
   t.mock.method(Date, 'now', () => 1765180800000);
   const backups = ['One', 'Two', 'Three'].map(name => { const bundle = path.join(apps, name + '.app'); fs.mkdirSync(bundle, { recursive: true }); fs.writeFileSync(path.join(bundle, 'marker'), name); return setAside(f.root, 'same', bundle); });
   assert.equal(new Set(backups).size, 3);
-  assert.deepEqual(backups.map(backup => fs.readFileSync(path.join(backup, 'marker'), 'utf8')), ['One', 'Two', 'Three']);
+  // Each backup is a zip archive that opens back into the bundle it came from.
+  const restored = backups.map((backup, index) => { const out = path.join(f.parent, `restored-${index}`); execFileSync('/usr/bin/ditto', ['-x', '-k', backup, out]); return fs.readFileSync(path.join(out, ['One', 'Two', 'Three'][index] + '.app', 'marker'), 'utf8'); });
+  assert.deepEqual(restored, ['One', 'Two', 'Three']);
+  assert.ok(backups.every(backup => backup.endsWith('.app.zip') && (fs.statSync(backup).mode & 0o777) === 0o600));
   assert.deepEqual(fs.readdirSync(apps), []);
 });
 

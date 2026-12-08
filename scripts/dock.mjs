@@ -377,7 +377,7 @@ export function main(args = process.argv.slice(2), options = {}) {
       // Privacy permissions (Accessibility, Automation and the rest) are cleared first: macOS finds an app
       // by its bundle identifier only while the app is still there, so after the move it would be too late.
       // tccutil finds an app through LaunchServices, which knows an app only once it has been opened or
-      // registered, so each bundle is registered first. The copy set aside is then unregistered.
+      // registered, so each bundle is registered first. Its backup is a zip archive, which macOS does not register.
       const register = options.registerApp ?? ((bundle, on) => (options.run ?? run)(LSREGISTER, [on ? '-f' : '-u', bundle]));
       const reset = options.resetPermissions ?? (identifier => (options.run ?? run)('/usr/bin/tccutil', ['reset', 'All', identifier]));
       const remove = (id, bundle) => {
@@ -386,8 +386,7 @@ export function main(args = process.argv.slice(2), options = {}) {
           try { register(bundle, true); } catch {}
           try { reset(identifier); (result.permissionsReset ??= []).push(identifier); } catch { (result.permissionsNotReset ??= []).push(identifier); }
         }
-        const backup = setAside(root, id, bundle); result.removed.push(bundle); logEvent(root, id, 'uninstalled', { bundle });
-        if (backup) try { register(backup, false); } catch {}
+        setAside(root, id, bundle); result.removed.push(bundle); logEvent(root, id, 'uninstalled', { bundle });
       };
       for (const app of targets) if (fs.existsSync(bundleOf(app)) && owned(bundleOf(app)) === bundleId(app)) remove(app.id, bundleOf(app));
       if (!flags.project && fs.existsSync(applicationsDir)) {
@@ -397,6 +396,16 @@ export function main(args = process.argv.slice(2), options = {}) {
           if (identifier.startsWith(PREFIX)) remove(identifier.slice(PREFIX.length).replace(/[^a-z0-9-]/g, '') || 'unknown', path.join(applicationsDir, name));
           else if (identifier === HELPER_ID || identifier === SETTINGS_ID) remove(identifier === HELPER_ID ? 'helper' : 'settings', path.join(applicationsDir, name));
         }
+      }
+      // A full uninstall also closes a running control panel, which would otherwise keep serving.
+      if (!flags.project) {
+        const record = path.join(local, 'ui.json');
+        try {
+          const { pid } = JSON.parse(fs.readFileSync(record, 'utf8'));
+          const command = String((options.run ?? run)('/bin/ps', ['-o', 'command=', '-p', String(pid)]));
+          if (Number.isInteger(pid) && pid > 1 && /dock\.mjs ui\b/.test(command)) { (options.kill ?? process.kill)(pid, 'SIGTERM'); result.panelClosed = true; }
+        } catch {}
+        fs.rmSync(record, { force: true });
       }
       const desired = applications.map(app => targets.includes(app) ? { ...app, dock: false } : app);
       result.dockChanged = (options.updateDock ?? updateDock)(desired, applicationsDir, options.run, { removeOrphans: !flags.project });
@@ -480,6 +489,7 @@ export function format(command, result) {
   if (result.added) lines.push(`Added ${result.added.name} (${result.added.id}).`);
   if (result.order) lines.push(`Order: ${result.order.join(', ')}`);
   if (result.project && command === 'remove') lines.push(`Removed ${result.project} from config/projects.json.`);
+  if (result.panelClosed) lines.push('Closed the control panel.');
   if (result.permissionsReset?.length) lines.push(`Cleared macOS privacy permissions for ${result.permissionsReset.length} app${result.permissionsReset.length === 1 ? '' : 's'}.`);
   if (result.permissionsNotReset?.length) lines.push(`Could not clear privacy permissions for ${result.permissionsNotReset.join(', ')}. Remove them in System Settings > Privacy & Security.`);
   if (result.removed && command !== 'rename') lines.push(result.removed.length ? `Set aside ${result.removed.length} app${result.removed.length === 1 ? '' : 's'} in local/backups.` : command === 'remove' ? 'It had no app installed.' : 'No apps to remove.');

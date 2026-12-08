@@ -14,3 +14,6 @@ local/
 .DS_Store
 *.app/
 node_modules/
+
+# A local clone used for trying the install.
+/macdock/

@@ -61,7 +61,7 @@ function iconFor(project, size = 48) {
 }
 
 function render() {
-  renderPending(); renderFilters(); renderDock(); renderList(); renderStates();
+  renderPending(); renderFilters(); renderDock(); renderBlocked(); renderList(); renderStates();
 }
 
 function renderPending() {
@@ -69,7 +69,7 @@ function renderPending() {
   const missing = state.projects.filter(project => project.entry?.enabled && !project.problem && !project.installed).length;
   const pending = isDirty() || missing > 0;
   $('#pending').hidden = !pending;
-  $('#pending-text').textContent = missing && !isDirty() ? `${missing} project${missing === 1 ? '' : 's'} not built yet` : 'Changes not in the Dock yet';
+  $('#pending-text').textContent = missing && !isDirty() ? `${missing} app${missing === 1 ? '' : 's'} not built yet` : 'Changes not in the Dock yet';
   $('#apply').classList.toggle('attention', pending);
 }
 
@@ -86,7 +86,7 @@ function renderDock() {
   const dock = $('#dock');
   dock.replaceChildren();
   const shown = state.projects.filter(project => project.entry?.dock && project.entry?.enabled && !project.hiddenByGroup && !project.problem);
-  if (!shown.length) { dock.append(h('li', { class: 'dock-empty' }, 'Projects you pin appear here.')); return; }
+  if (!shown.length) { dock.append(h('li', { class: 'dock-empty' }, 'Apps you pin appear here.')); return; }
   for (const project of shown) {
     const entry = project.entry, size = entry.spacerBefore ?? '';
     const next = { '': 'small', small: 'large', large: '' }[size];
@@ -136,6 +136,18 @@ async function setSpacer(id, size) {
 }
 
 // ---------- Project list ----------
+function renderBlocked() {
+  const box = $('#blocked');
+  box.replaceChildren(...(state.blockedFolders ?? []).map(({ folder, names }) => h('div', { class: 'notice' },
+    h('div', {}, h('strong', {}, `${names.length} app${names.length === 1 ? ' is' : 's are'} in ${folder}, which Mac Dock may not open yet.`),
+      h('p', {}, `${names.join(', ')}. Allowing the folder lets Mac Dock start apps inside it. Your home folder itself can never be allowed.`)),
+    h('button', { type: 'button', class: 'primary', onclick: async event => {
+      event.currentTarget.disabled = true;
+      try { await api('POST', '/api/allow-folder', { folder }); toast(`${folder} is allowed. Apply to Dock to build the apps.`); markDirty(); await load(); }
+      catch (error) { event.currentTarget.disabled = false; fail(error); }
+    } }, `Allow ${folder}`))));
+}
+
 function renderList() {
   const list = $('#projects');
   list.replaceChildren();
@@ -147,7 +159,7 @@ function renderList() {
     const where = launch.kind === 'url' ? launch.url : launch.kind === 'file' ? launch.file : Number.isInteger(launch.port) ? `127.0.0.1:${launch.port}${launch.route ?? '/'}` : '';
     const tags = [
       entry.group && h('span', { class: 'tag' }, entry.group),
-      project.problem && h('span', { class: 'tag bad', title: project.problem }, 'Needs a fix'),
+      project.problem && h('span', { class: 'tag bad', title: project.problem }, project.blockedFolder ? 'Folder not allowed' : 'Needs a fix'),
       !project.problem && entry.enabled && !project.installed && h('span', { class: 'tag warn' }, 'Not built yet'),
       entry.enabled === false && h('span', { class: 'tag' }, 'Disabled'),
       project.hiddenByGroup && h('span', { class: 'tag' }, 'Group hidden'),
@@ -158,12 +170,12 @@ function renderList() {
       h('span', { class: 'handle', title: 'Drag to reorder', 'aria-hidden': 'true' }, '⋮⋮'),
       h('div', { class: 'row-icon' }, iconFor(project)),
       h('div', { class: 'row-main' },
-        h('div', { class: 'row-title' }, h('strong', {}, entry.name ?? entry.id ?? 'Project'), ...tags),
-        h('div', { class: 'row-meta', title: project.problem ?? project.checkout ?? '' }, project.problem ?? [kindLabel[launch.kind] ?? 'Unknown', where && ' · ', where && h('code', {}, where), project.checkout && ' · ', project.checkout ?? ''])),
+        h('div', { class: 'row-title' }, h('strong', {}, entry.name ?? entry.id ?? 'App'), ...tags),
+        h('div', { class: 'row-meta', title: project.problem ?? project.checkout ?? '' }, project.blockedFolder ? `Allow ${project.blockedFolder} above to use this app.` : project.problem ?? [kindLabel[launch.kind] ?? 'Unknown', where && ' · ', where && h('code', {}, where), project.checkout && ' · ', project.checkout ?? ''])),
       h('span', { class: 'state', dataset: { state: entry.id } }, isService(entry) ? '' : ''),
       h('div', { class: 'row-actions' },
         h('button', { type: 'button', class: 'ghost', disabled: Boolean(project.problem) || entry.enabled === false, onclick: () => runAction(entry.id, 'open') }, 'Open'),
-        isService(entry) && h('button', { type: 'button', class: 'ghost', dataset: { stop: entry.id }, onclick: () => runAction(entry.id, services[entry.id] === 'running' ? 'stop' : 'start') }, 'Start'),
+        isService(entry) && !project.problem && h('button', { type: 'button', class: 'ghost', dataset: { stop: entry.id }, onclick: () => runAction(entry.id, services[entry.id] === 'running' ? 'stop' : 'start') }, 'Start'),
         h('button', { type: 'button', class: 'icon-button', 'aria-label': `More for ${entry.name}`, 'aria-haspopup': 'menu', onclick: event => rowMenu(event.currentTarget, project) }, '⋯')));
     dragHandlers(row, entry.id);
     list.append(row);
@@ -217,7 +229,7 @@ async function quickSave(entry, change) {
 }
 
 async function removeProject(entry) {
-  if (!confirm(`Remove ${entry.name}? Its service is stopped, its Dock icon removed, and its app moved to local/backups. The project folder is not touched.`)) return;
+  if (!confirm(`Remove ${entry.name}? Its service is stopped, its Dock icon removed, and its app moved to local/backups. Its code folder is not touched.`)) return;
   try { await api('POST', '/api/projects/remove', { id: entry.id, stop: true }); closeEditor(); toast(`Removed ${entry.name}.`); await load(); } catch (error) { fail(error); }
 }
 
@@ -228,7 +240,7 @@ let editing = null; // { original, entry, items }
 function openEditor(entry, { original = entry.id, notes = [] } = {}) {
   editing = { original: original ?? null, entry: structuredClone(entry), items: structuredClone(entry.workspace?.open ?? [{ page: 'app' }]), icon: { lucide: null, letter: false } };
   const project = original ? projectById(original) : null;
-  $('#drawer-title').textContent = original ? entry.name : 'New project';
+  $('#drawer-title').textContent = original ? entry.name : 'New app';
   $('#drawer-sub').textContent = original ? kindLabel[entry.launch?.kind] ?? '' : 'Check the details, then save.';
   $('#drawer-icon').replaceChildren(iconFor(project ?? { entry, color: '#14324a', hasIcon: false }, 52));
   $('#drawer-notes').hidden = !notes.length;
@@ -338,7 +350,7 @@ const parseEnv = text => Object.fromEntries(text.split('\n').map(line => line.tr
 // Builds the entry to save from the form. Fields the form does not show are kept as they were.
 function collect() {
   const f = form.elements, base = structuredClone(editing.entry), kind = $('input[name="kind"]:checked')?.value;
-  if (!kind) throw new Error('Choose what the project opens');
+  if (!kind) throw new Error('Choose what the app opens');
   const entry = { ...base, id: f.id.value.trim(), name: f.name.value.trim(), enabled: f.enabled.checked, dock: f.dock.checked, checkout: f.checkout.value.trim(), icon: base.icon ?? 'resources/default.icns' };
   const port = Number(f.port.value), route = f.route.value.trim() || '/';
   const lifecycle = $('input[name="lifecycle"]:checked')?.value;
@@ -423,7 +435,7 @@ function renderItems() {
     if (type === 'page') {
       const known = item.page === 'app' || Object.hasOwn(PRESET_LABEL, item.page);
       const select = h('select', { 'aria-label': 'Page', onchange: event => { editing.items[index].page = event.target.value === '__custom' ? 'https://' : event.target.value; renderItems(); } },
-        h('option', { value: 'app' }, "This project's page"),
+        h('option', { value: 'app' }, "This app's page"),
         ...['github', 'vercel', 'supabase'].map(service => h('optgroup', { label: service === 'github' ? 'GitHub' : service === 'vercel' ? 'Vercel' : 'Supabase' },
           state.choices.presets.filter(name => name.split(':')[0] === service).map(name => h('option', { value: name, disabled: name !== 'supabase:local' && !links[service] }, PRESET_LABEL[name] + (name !== 'supabase:local' && !links[service] ? ' (add the link first)' : ''))))),
         h('option', { value: '__custom' }, 'Another address…'));
@@ -510,7 +522,7 @@ function iconControls() {
     return swatch;
   }));
   $('#icon-save').disabled = !editing.original;
-  $('#icon-save').textContent = editing.original ? 'Use this icon' : 'Save the project first';
+  $('#icon-save').textContent = editing.original ? 'Use this icon' : 'Save the app first';
   preview();
 }
 const iconBody = () => {
@@ -527,7 +539,7 @@ function preview() {
       const { svg } = await api('POST', '/api/icons/preview', iconBody());
       const image = h('img', { alt: 'Icon preview', src: 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg))) });
       $('#icon-preview').replaceChildren(image);
-      $('#icon-caption').textContent = editing.icon.lucide ? `Lucide: ${editing.icon.lucide}` : 'The project initial';
+      $('#icon-caption').textContent = editing.icon.lucide ? `Lucide: ${editing.icon.lucide}` : 'The app initial';
     } catch (error) { fail(error); }
   }, 120);
 }
@@ -586,7 +598,7 @@ async function detect() {
     const inside = state.settings.resolvedRoots.some(root => result.entry.checkout === root || result.entry.checkout.startsWith(root + '/'));
     if (!inside) {
       const parent = result.entry.checkout.replace(/\/[^/]+$/, '');
-      if (!confirm(`${result.entry.checkout} is outside the folders Mac Dock may use.\n\nAdd ${parent} to your project folders?`)) return;
+      if (!confirm(`${result.entry.checkout} is outside the folders Mac Dock may use.\n\nAdd ${parent} to your code folders?`)) return;
       await api('POST', '/api/settings', { projectRoots: [...state.settings.projectRoots, parent] });
       await load();
     }
@@ -602,7 +614,7 @@ $('#open-settings').addEventListener('click', () => {
   roots = [...state.settings.projectRoots];
   renderRoots();
   const box = $('#group-choice'), shown = state.settings.dockGroups;
-  box.replaceChildren(...(state.groups.length ? state.groups.map(group => h('label', { class: 'check' }, h('input', { type: 'checkbox', value: group, checked: !shown || shown.includes(group) }), h('span', {}, group))) : [h('p', { class: 'muted' }, 'No groups yet. Give projects a group in their General tab.')]));
+  box.replaceChildren(...(state.groups.length ? state.groups.map(group => h('label', { class: 'check' }, h('input', { type: 'checkbox', value: group, checked: !shown || shown.includes(group) }), h('span', {}, group))) : [h('p', { class: 'muted' }, 'No groups yet. Give apps a group in their General tab.')]));
   $('#loading-page').checked = state.settings.loadingPage;
   $('#settings-error').hidden = true;
   settingsDialog.showModal();
@@ -632,7 +644,7 @@ $('#apply').addEventListener('click', async () => {
   try {
     const result = await api('POST', '/api/apply');
     markDirty(false);
-    const problems = result.problems?.length ? `\n${result.problems.length} project${result.problems.length === 1 ? '' : 's'} skipped: ${result.problems.map(problem => `${problem.id} (${problem.error})`).join('; ')}` : '';
+    const problems = result.problems?.length ? `\n${result.problems.length} app${result.problems.length === 1 ? '' : 's'} skipped: ${result.problems.map(problem => `${problem.id} (${problem.error})`).join('; ')}` : '';
     toast(`${result.dockChanged ? 'The Dock is up to date.' : 'Everything was already in the Dock.'}${result.helper && !state.helper ? '\nmacOS will ask to let Mac Dock Helper move windows the first time a workspace opens.' : ''}${problems}`, { bad: Boolean(problems), ms: problems ? 12000 : 5000 });
     iconStamp = Date.now(); await load();
   } catch (error) { fail(error); } finally { button.disabled = false; button.textContent = 'Apply to Dock'; }
@@ -658,4 +670,96 @@ async function showLogs(id) {
 }
 $('#logs-refresh').addEventListener('click', () => showLogs(logId));
 
-load().then(pollServices).catch(fail);
+// ---------- First-run setup ----------
+const setupDialog = $('#setup-dialog');
+let setupStep = 1, setupFolder = null, setupFound = [];
+const kindWord = { process: 'Node service', compose: 'Docker Compose', file: 'HTML page', url: 'Web address' };
+
+function showSetupStep(step) {
+  setupStep = step;
+  $$('#setup-dialog section').forEach(section => { section.hidden = Number(section.dataset.step) !== step; });
+  $$('.setup-steps li').forEach(item => { item.classList.toggle('current', Number(item.dataset.step) === step); item.classList.toggle('done', Number(item.dataset.step) < step); });
+  $('#setup-back').hidden = step === 1;
+  $('#setup-next').textContent = { 1: 'Get started', 2: 'Continue', 3: 'Add selected apps', 4: 'Put them in the Dock' }[step];
+  $('#setup-error').hidden = true;
+}
+
+function openSetup() {
+  const box = $('#setup-folders');
+  const folders = state.suggestedFolders ?? [];
+  const preferred = state.blockedFolders?.[0]?.folder ?? folders[0] ?? null;
+  box.replaceChildren(...folders.map(folder => h('label', { class: 'folder-choice' }, h('input', { type: 'radio', name: 'setup-folder', value: folder, checked: folder === preferred, onchange: () => { $('#setup-folder').value = ''; } }), h('code', {}, folder))));
+  if (!folders.length) box.append(h('p', { class: 'muted' }, 'No usual code folders found. Choose one below.'));
+  $('#setup-folder').value = '';
+  showSetupStep(1);
+  if (!setupDialog.open) setupDialog.showModal();
+}
+
+const chosenFolder = () => $('#setup-folder').value.trim() || $('input[name="setup-folder"]:checked')?.value || '';
+
+async function scanFolder() {
+  const folder = chosenFolder();
+  if (!folder) throw new Error('Choose the folder that holds your code');
+  if ((await api('POST', '/api/allow-folder', { folder })).added) await load();
+  setupFolder = folder;
+  showSetupStep(3);
+  $('#setup-list').replaceChildren(); $('#setup-scan-note').textContent = `Looking inside ${folder}…`;
+  const { found } = await api('GET', `/api/scan?folder=${encodeURIComponent(folder)}`);
+  setupFound = found;
+  const ready = found.filter(item => item.recognized).length, added = found.filter(item => item.added).length;
+  $('#setup-scan-note').textContent = found.length ? `${ready} app${ready === 1 ? '' : 's'} ready to add in ${folder}${added ? `, ${added} already added` : ''}. Folders Mac Dock can't start yet are listed last; add them later from Add app.` : `${folder} has no folders inside it.`;
+  const order = item => item.added ? 1 : item.recognized ? 0 : 2;
+  $('#setup-list').replaceChildren(...[...found].sort((a, b) => order(a) - order(b)).map(item => {
+    const launch = item.entry?.launch;
+    const detail = item.added ? 'Already added' : item.recognized ? [kindWord[launch.kind], launch.port && ` · port ${launch.port}`, item.entry.links?.github && ` · ${item.entry.links.github}`].filter(Boolean).join('') : "Can't tell how this starts";
+    return h('li', { class: 'setup-item' + (item.recognized ? '' : ' muted-item') },
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', value: item.folder, checked: Boolean(item.recognized), disabled: !item.recognized }),
+        h('span', { class: 'setup-name' }, h('strong', {}, item.entry?.name ?? item.name), h('small', {}, detail))));
+  }));
+}
+
+async function addChosen() {
+  const chosen = $$('#setup-list input:checked').map(input => setupFound.find(item => item.folder === input.value)).filter(Boolean);
+  const failed = [];
+  for (const item of chosen) {
+    try { await api('POST', '/api/projects', { original: null, entry: item.entry }); }
+    catch (error) { failed.push(`${item.entry.name}: ${error.message}`); }
+  }
+  await load();
+  const count = chosen.length - failed.length;
+  const total = state.projects.filter(project => !project.problem && project.entry?.enabled).length;
+  $('#setup-summary').textContent = `${count ? `Added ${count} app${count === 1 ? '' : 's'}. ` : ''}${total} app${total === 1 ? ' is' : 's are'} ready. Mac Dock builds each one with its own icon and pins it to the Dock, in the order you can change afterwards by dragging.`;
+  if (failed.length) { $('#setup-error').textContent = `Some apps were not added:\n${failed.join('\n')}`; $('#setup-error').hidden = false; }
+  showSetupStep(4);
+  if (failed.length) $('#setup-error').hidden = false;
+}
+
+async function finishSetup() {
+  const result = await api('POST', '/api/apply');
+  if ($('#setup-app').checked) await api('POST', '/api/install-app').catch(() => null);
+  await api('POST', '/api/setup-done');
+  markDirty(false); setupDialog.close(); await load();
+  toast(`${result.installed?.length ? `Built ${result.installed.length} app${result.installed.length === 1 ? '' : 's'}. ` : ''}Your apps are in the Dock. Click one to start it.`, { ms: 7000 });
+}
+
+$('#setup-next').addEventListener('click', async event => {
+  const button = event.currentTarget; button.disabled = true;
+  try {
+    if (setupStep === 1) showSetupStep(2);
+    else if (setupStep === 2) await scanFolder();
+    else if (setupStep === 3) await addChosen();
+    else await finishSetup();
+  } catch (error) { $('#setup-error').textContent = error.message; $('#setup-error').hidden = false; }
+  finally { button.disabled = false; }
+});
+$('#setup-back').addEventListener('click', () => showSetupStep(Math.max(1, setupStep - 1)));
+$('#setup-skip').addEventListener('click', async () => { await api('POST', '/api/setup-done').catch(() => null); setupDialog.close(); await load(); });
+$('#setup-all').addEventListener('click', () => $$('#setup-list input:not(:disabled)').forEach(input => { input.checked = true; }));
+$('#setup-none').addEventListener('click', () => $$('#setup-list input').forEach(input => { input.checked = false; }));
+$('#setup-choose').addEventListener('click', async () => {
+  const { path: chosen } = await api('POST', '/api/choose-folder');
+  if (chosen) { $('#setup-folder').value = chosen; $$('input[name="setup-folder"]').forEach(input => { input.checked = false; }); }
+});
+$('#rerun-setup').addEventListener('click', () => { $('#settings-dialog').close(); openSetup(); });
+
+load().then(() => { if (!state.setupDone) openSetup(); }).then(pollServices).catch(fail);
