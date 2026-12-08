@@ -8,7 +8,8 @@ import { hasPlacement } from './workspace.mjs';
 import { detectProject, freePort } from './detect.mjs';
 
 const scripts = path.dirname(fileURLToPath(import.meta.url));
-export const USAGE = `Usage: macdock <command>   (or: node scripts/dock.mjs <command>)
+export const LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
+const USAGE = `Usage: macdock <command>   (or: node scripts/dock.mjs <command>)
 
 Set up
   init                       create config/projects.json from the example
@@ -373,7 +374,21 @@ export function main(args = process.argv.slice(2), options = {}) {
     };
     const finish = () => withSettingsLock(root, () => {
       // Only bundles this tool built are touched, and they are moved to local/backups rather than deleted.
-      const remove = (id, bundle) => { setAside(root, id, bundle); result.removed.push(bundle); logEvent(root, id, 'uninstalled', { bundle }); };
+      // Privacy permissions (Accessibility, Automation and the rest) are cleared first: macOS finds an app
+      // by its bundle identifier only while the app is still there, so after the move it would be too late.
+      // tccutil finds an app through LaunchServices, which knows an app only once it has been opened or
+      // registered, so each bundle is registered first. The copy set aside is then unregistered.
+      const register = options.registerApp ?? ((bundle, on) => (options.run ?? run)(LSREGISTER, [on ? '-f' : '-u', bundle]));
+      const reset = options.resetPermissions ?? (identifier => (options.run ?? run)('/usr/bin/tccutil', ['reset', 'All', identifier]));
+      const remove = (id, bundle) => {
+        const identifier = owned(bundle);
+        if (identifier) {
+          try { register(bundle, true); } catch {}
+          try { reset(identifier); (result.permissionsReset ??= []).push(identifier); } catch { (result.permissionsNotReset ??= []).push(identifier); }
+        }
+        const backup = setAside(root, id, bundle); result.removed.push(bundle); logEvent(root, id, 'uninstalled', { bundle });
+        if (backup) try { register(backup, false); } catch {}
+      };
       for (const app of targets) if (fs.existsSync(bundleOf(app)) && owned(bundleOf(app)) === bundleId(app)) remove(app.id, bundleOf(app));
       if (!flags.project && fs.existsSync(applicationsDir)) {
         // A full uninstall also clears launchers left behind by renamed or deleted projects, and the helper and settings apps.
@@ -465,6 +480,8 @@ export function format(command, result) {
   if (result.added) lines.push(`Added ${result.added.name} (${result.added.id}).`);
   if (result.order) lines.push(`Order: ${result.order.join(', ')}`);
   if (result.project && command === 'remove') lines.push(`Removed ${result.project} from config/projects.json.`);
+  if (result.permissionsReset?.length) lines.push(`Cleared macOS privacy permissions for ${result.permissionsReset.length} app${result.permissionsReset.length === 1 ? '' : 's'}.`);
+  if (result.permissionsNotReset?.length) lines.push(`Could not clear privacy permissions for ${result.permissionsNotReset.join(', ')}. Remove them in System Settings > Privacy & Security.`);
   if (result.removed && command !== 'rename') lines.push(result.removed.length ? `Set aside ${result.removed.length} app${result.removed.length === 1 ? '' : 's'} in local/backups.` : command === 'remove' ? 'It had no app installed.' : 'No apps to remove.');
   if (result.opened) lines.push(`Opened ${result.opened}`);
   if (result.ready) lines.push(`Running at ${result.ready}`);

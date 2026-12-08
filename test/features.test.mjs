@@ -110,9 +110,9 @@ test('order, spacers and groups are saved to the configuration, and a hidden gro
 });
 
 test('remove takes a project out of the configuration and the Dock, and rename sets its old app aside', async t => {
-  const f = fixture(t), apps = path.join(f.parent, 'Apps'), docks = [];
+  const f = fixture(t), apps = path.join(f.parent, 'Apps'), docks = [], resets = [], registered = [];
   const make = (name, id) => { const bundle = path.join(apps, name + '.app'); fs.mkdirSync(path.join(bundle, 'Contents'), { recursive: true }); fs.writeFileSync(path.join(bundle, 'Contents/Info.plist'), JSON.stringify({ CFBundleIdentifier: id })); return bundle; };
-  const options = { root: f.root, applicationsDir: apps, platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [], run: (_command, args) => fs.readFileSync(args.at(-1), 'utf8'), updateDock: applications => { docks.push(applications.map(app => [app.id, app.dock])); return true; }, installApp: app => path.join(apps, app.name + '.app'), stopService: async () => ({ stopped: true }) };
+  const options = { root: f.root, applicationsDir: apps, platform: 'darwin', checkTools: () => {}, syncLoginItems: () => [], run: (_command, args) => fs.readFileSync(args.at(-1), 'utf8'), updateDock: applications => { docks.push(applications.map(app => [app.id, app.dock])); return true; }, installApp: app => path.join(apps, app.name + '.app'), stopService: async () => ({ stopped: true }), registerApp: (bundle, on) => registered.push([path.basename(bundle), on]), resetPermissions: id => resets.push([id, fs.existsSync(path.join(apps, 'First.app')) || fs.existsSync(path.join(apps, 'Mac Dock Helper.app'))]) };
   const old = make('ONE', 'local.mac-osx-dock.one');
   const renamed = main(['rename', '--project', 'one', '--name', 'First'], options);
   assert.deepEqual(renamed.removed, [old]); assert.equal(fs.existsSync(old), false);
@@ -123,6 +123,14 @@ test('remove takes a project out of the configuration and the Dock, and rename s
   assert.deepEqual(readConfig(f.root).config.applications.map(app => app.id), ['two']);
   assert.deepEqual(docks.at(-1), [['one', false], ['two', true]]);
   assert.throws(() => main(['remove', '--project', 'ghost'], options), /Unknown project/);
+  // Privacy permissions are cleared while the app still exists, and a full uninstall clears the helper's too.
+  assert.deepEqual(removed.permissionsReset, ['local.mac-osx-dock.one']);
+  make('Mac Dock Helper', 'local.mac-osx-dock-helper');
+  const uninstalled = await main(['uninstall'], options);
+  assert.deepEqual(uninstalled.permissionsReset, ['local.mac-osx-dock-helper']);
+  assert.deepEqual(resets, [['local.mac-osx-dock.one', true], ['local.mac-osx-dock-helper', true]]);
+  assert.equal(fs.existsSync(path.join(apps, 'Mac Dock Helper.app')), false);
+  assert.deepEqual(registered.map(([name, on]) => [on ? name : name.replace(/-\d+(-\d+)?\.app$/, ''), on]), [['First.app', true], ['one', false], ['Mac Dock Helper.app', true], ['helper', false]]);
 });
 
 test('a color given to an option is not mistaken for a pasted shell comment', async t => {

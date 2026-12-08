@@ -45,7 +45,7 @@ Mac Dock runs entirely on your Mac, as you. It needs no administrator rights and
 - Service logs under `local/logs/` contain whatever your service prints. The launcher log contains project ids, local paths and error messages. Keep that in mind before sharing them.
 - `uninstall --purge` deletes local logs, backups, locks and run records for good, including the bundles that the same uninstall set aside. It is refused when `local` is a symbolic link.
 - A workspace page can be any HTTPS address you list. Treat a workspace like a bookmark folder: a page opens in your browser with your browser's sign-ins.
-- Allowing Mac Dock Helper under Accessibility lets that app control windows of other apps. It uses this only to move and size the windows a workspace opens. Remove the permission in System Settings when you stop using positions; `uninstall` removes the helper.
+- Allowing Mac Dock Helper under Accessibility lets that app control windows of other apps. It uses this only to move and size the windows a workspace opens. `uninstall` clears that permission, and any other privacy permission this tool's apps were given, before it removes them. If it reports that it could not, remove the entry in System Settings > Privacy & Security.
 - Anyone who can run programs as you can also reach the control panel's port, but not use it without the cookie. Local malware running as you is out of scope: it could edit `config/projects.json` directly.
 - An installed app carries its own copy of the launcher script. After updating Mac Dock, run `apply` so installed apps stop using the old copy.
 - `logs` removes escape sequences and control characters before printing. The log files themselves hold the raw output.
