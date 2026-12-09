@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Mac Dock logo: a sailboat moored at a dock">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c2236"/><stop offset="1" stop-color="#1f557c"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a8ad6"/><stop offset="1" stop-color="#0077be"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <circle cx="820" cy="210" r="70" fill="#ffb347"/>
+  <path d="M700 600v240M860 600v240M1010 600v240" stroke="#b08a5a" stroke-width="40" stroke-linecap="round"/>
+  <rect x="660" y="628" width="400" height="38" rx="19" fill="#d8b98a"/>
+  <g transform="translate(-1040 136) scale(3.1)">
+    <path d="M462 12v150" stroke="#eaf4fb" stroke-width="6" stroke-linecap="round"/>
+    <path d="M470 22c44 34 74 76 86 126h-86z" fill="#eaf4fb"/>
+    <path d="M454 40c-34 28-58 62-70 108h70z" fill="#8fd3ff"/>
+    <path d="M376 160h196q-12 26-46 26H420q-32 0-44-26z" fill="#8fd3ff"/>
+    <path d="M376 160h196" stroke="#eaf4fb" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <path d="M-64 690q64-26 128 0t128 0 128 0 128 0 128 0 128 0 128 0 128 0 128 0V1024H-64z" fill="url(#sea)"/>
+  <path d="M-80 800q80-20 160 0t160 0 160 0 160 0 160 0 160 0 160 0" fill="none" stroke="#4fb3ee" stroke-width="14" stroke-linecap="round" opacity=".7"/>
+  <path d="M-20 900q95-20 190 0t190 0 190 0 190 0 190 0 190 0" fill="none" stroke="#4fb3ee" stroke-width="14" stroke-linecap="round" opacity=".45"/>
+</svg>
